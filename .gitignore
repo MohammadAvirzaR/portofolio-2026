@@ -1,0 +1,13 @@
+# AI agent folders & lockfiles
+.agent/
+.agents/
+.claude/
+.codex/
+.gemini/
+.hermes/
+.impeccable/
+skills-lock.json
+
+# Local design notes
+CREATIVE_DESIGN_*.md
+DESIGN.md
