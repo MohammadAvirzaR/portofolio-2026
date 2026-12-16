@@ -1,0 +1,973 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
+
+const isOpen = ref(false);
+const activeId = ref<string | null>(null);
+const cardRef = ref<HTMLElement | null>(null);
+const backdropRef = ref<HTMLElement | null>(null);
+const scrollBodyRef = ref<HTMLElement | null>(null);
+const closeBtnRef = ref<HTMLButtonElement | null>(null);
+
+let sourceEl: HTMLElement | null = null;
+let settledRect: DOMRect | null = null;
+let currentCardAnim: Animation | null = null;
+let currentBackdropAnim: Animation | null = null;
+let currentBodyAnim: Animation | null = null;
+let isClosing = false;
+
+// Drag-to-dismiss state
+let activePointerId: number | null = null;
+let dragStartY = 0;
+let dragStartTime = 0;
+let currentDragDy = 0;
+let isDragging = false;
+let dragFromBody = false;
+const isCardDragging = ref(false);
+
+const activeIndex = computed(() =>
+  activeId.value ? ALL_ENTRIES.findIndex((item) => item.id === activeId.value) : -1
+);
+
+const activeEntry = computed<PortfolioEntry | null>(() =>
+  activeIndex.value >= 0 ? ALL_ENTRIES[activeIndex.value] : null
+);
+
+const prevEntry = computed<PortfolioEntry | null>(() => {
+  if (activeIndex.value < 0) return null;
+  const idx = (activeIndex.value - 1 + ALL_ENTRIES.length) % ALL_ENTRIES.length;
+  return ALL_ENTRIES[idx];
+});
+
+const nextEntry = computed<PortfolioEntry | null>(() => {
+  if (activeIndex.value < 0) return null;
+  const idx = (activeIndex.value + 1) % ALL_ENTRIES.length;
+  return ALL_ENTRIES[idx];
+});
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function cancelActiveAnimations(): void {
+  if (currentCardAnim) {
+    currentCardAnim.cancel();
+    currentCardAnim = null;
+  }
+  if (currentBackdropAnim) {
+    currentBackdropAnim.cancel();
+    currentBackdropAnim = null;
+  }
+  if (currentBodyAnim) {
+    currentBodyAnim.cancel();
+    currentBodyAnim = null;
+  }
+}
+
+function resetDragState(): void {
+  activePointerId = null;
+  dragStartY = 0;
+  dragStartTime = 0;
+  currentDragDy = 0;
+  isDragging = false;
+  dragFromBody = false;
+  isCardDragging.value = false;
+  if (cardRef.value) {
+    cardRef.value.style.transform = '';
+  }
+  if (backdropRef.value) {
+    backdropRef.value.style.opacity = '';
+  }
+}
+
+function findBestTriggerForId(id: string): HTMLElement | null {
+  const candidates = Array.from(document.querySelectorAll<HTMLElement>(`[data-doc-id="${id}"]`));
+  if (candidates.length === 0) return null;
+  const vh = window.innerHeight;
+  const visible = candidates.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh;
+  });
+  return visible ?? candidates[0];
+}
+
+function computePivotTransform(pivotRect: DOMRect, targetRect: DOMRect): string {
+  const dx = pivotRect.left + pivotRect.width / 2 - (targetRect.left + targetRect.width / 2);
+  const dy = pivotRect.top + pivotRect.height / 2 - (targetRect.top + targetRect.height / 2);
+  const sx = clamp(pivotRect.width / targetRect.width, 0.16, 1);
+  const sy = clamp(pivotRect.height / targetRect.height, 0.16, 1);
+  return `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+}
+
+async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> {
+  const entry = ALL_ENTRIES.find((item) => item.id === id);
+  if (!entry) return;
+
+  cancelActiveAnimations();
+  resetDragState();
+  isClosing = false;
+  sourceEl = trigger;
+
+  const firstRect = trigger.getBoundingClientRect();
+
+  activeId.value = entry.id;
+  isOpen.value = true;
+  document.body.style.overflow = 'hidden';
+
+  await nextTick();
+
+  const card = cardRef.value;
+  const backdrop = backdropRef.value;
+  if (!card || !backdrop) return;
+
+  if (scrollBodyRef.value) {
+    scrollBodyRef.value.scrollTop = 0;
+  }
+
+  closeBtnRef.value?.focus({ preventScroll: true });
+
+  if (prefersReducedMotion()) {
+    currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 160,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    });
+    currentCardAnim = card.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 160,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    });
+    return;
+  }
+
+  const lastRect = card.getBoundingClientRect();
+  settledRect = lastRect;
+  const startTransform = computePivotTransform(firstRect, lastRect);
+
+  currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: 240,
+    easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  });
+
+  currentCardAnim = card.animate(
+    [
+      { transform: startTransform, opacity: 0.45 },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+    ],
+    {
+      duration: 340,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    }
+  );
+}
+
+async function closeToPivot(): Promise<void> {
+  if (!isOpen.value || isClosing) return;
+  isClosing = true;
+
+  const card = cardRef.value;
+  const backdrop = backdropRef.value;
+
+  if (!card || !backdrop) {
+    finishClose();
+    return;
+  }
+
+  const computedCard = getComputedStyle(card);
+  const startTransform =
+    computedCard.transform && computedCard.transform !== 'none'
+      ? computedCard.transform
+      : 'translate3d(0, 0, 0) scale(1, 1)';
+  const currentOpacity = Number.parseFloat(computedCard.opacity) || 1;
+  const currentBackdropOpacity = Number.parseFloat(getComputedStyle(backdrop).opacity) || 1;
+  const layoutRect = settledRect ?? card.getBoundingClientRect();
+
+  cancelActiveAnimations();
+
+  const reduced = prefersReducedMotion();
+  const targetRect = !reduced && sourceEl?.isConnected ? sourceEl.getBoundingClientRect() : null;
+  const hasVisiblePivot =
+    targetRect !== null &&
+    targetRect.width > 0 &&
+    targetRect.height > 0 &&
+    targetRect.bottom > -200 &&
+    targetRect.top < window.innerHeight + 200;
+
+  const endTransform = hasVisiblePivot
+    ? computePivotTransform(targetRect, layoutRect)
+    : 'translate3d(0, 14px, 0) scale(0.93, 0.93)';
+
+  const duration = reduced ? 150 : 280;
+  const easing = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+  currentBackdropAnim = backdrop.animate([{ opacity: currentBackdropOpacity }, { opacity: 0 }], {
+    duration: reduced ? 150 : 240,
+    easing,
+    fill: 'forwards',
+  });
+
+  const keyframes: Keyframe[] = reduced
+    ? [{ opacity: currentOpacity }, { opacity: 0 }]
+    : [
+        { transform: startTransform, opacity: currentOpacity, offset: 0 },
+        { transform: endTransform, opacity: 0.72, offset: 0.72 },
+        { transform: endTransform, opacity: 0, offset: 1 },
+      ];
+
+  currentCardAnim = card.animate(keyframes, { duration, easing, fill: 'forwards' });
+
+  try {
+    await currentCardAnim.finished;
+  } catch {
+    return;
+  }
+
+  finishClose();
+}
+
+function finishClose(): void {
+  const focusTarget = sourceEl;
+  cancelActiveAnimations();
+  resetDragState();
+  isOpen.value = false;
+  isClosing = false;
+  activeId.value = null;
+  settledRect = null;
+  document.body.style.overflow = '';
+
+  if (focusTarget && focusTarget.isConnected) {
+    focusTarget.focus({ preventScroll: true });
+  }
+  sourceEl = null;
+}
+
+async function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): Promise<void> {
+  if (!entry || isClosing) return;
+  activeId.value = entry.id;
+  const matchingTrigger = findBestTriggerForId(entry.id);
+  if (matchingTrigger) {
+    sourceEl = matchingTrigger;
+  }
+
+  await nextTick();
+
+  const body = scrollBodyRef.value;
+  if (!body) return;
+  body.scrollTop = 0;
+
+  if (viaKeyboard) return;
+
+  if (currentBodyAnim) {
+    currentBodyAnim.cancel();
+    currentBodyAnim = null;
+  }
+
+  const reduced = prefersReducedMotion();
+  currentBodyAnim = body.animate(
+    reduced
+      ? [{ opacity: 0.6 }, { opacity: 1 }]
+      : [
+          { opacity: 0.45, transform: 'translate3d(0, 6px, 0)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+    {
+      duration: reduced ? 120 : 180,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    }
+  );
+}
+
+function onCardPointerDown(event: PointerEvent, fromBody = false): void {
+  if (!isOpen.value || isClosing || prefersReducedMotion()) return;
+  if (event.button !== 0 && event.pointerType === 'mouse') return;
+  if (activePointerId !== null) return;
+
+  const target = event.target as HTMLElement | null;
+  if (target?.closest('button, a, input, textarea, select')) return;
+
+  if (fromBody && scrollBodyRef.value && scrollBodyRef.value.scrollTop > 0) {
+    return;
+  }
+
+  activePointerId = event.pointerId;
+  dragStartY = event.clientY;
+  dragStartTime = performance.now();
+  currentDragDy = 0;
+  isDragging = false;
+  dragFromBody = fromBody;
+}
+
+function onCardPointerMove(event: PointerEvent): void {
+  if (activePointerId !== event.pointerId || isClosing) return;
+
+  const card = cardRef.value;
+  const backdrop = backdropRef.value;
+  if (!card || !backdrop) return;
+
+  const rawDy = event.clientY - dragStartY;
+
+  if (!isDragging) {
+    if (dragFromBody) {
+      if (rawDy <= 6 || (scrollBodyRef.value && scrollBodyRef.value.scrollTop > 0)) {
+        if (rawDy < -6) activePointerId = null;
+        return;
+      }
+    } else if (Math.abs(rawDy) <= 6) {
+      return;
+    }
+
+    isDragging = true;
+    isCardDragging.value = true;
+    cancelActiveAnimations();
+    try {
+      card.setPointerCapture(event.pointerId);
+    } catch {
+      /* synthetic or detached pointer */
+    }
+  }
+
+  const appliedDy = rawDy < 0 ? rawDy * 0.22 : rawDy;
+  currentDragDy = appliedDy;
+  card.style.transform = `translate3d(0, ${appliedDy}px, 0)`;
+
+  const backdropAlpha = clamp(1 - Math.max(0, appliedDy) / 420, 0.25, 1);
+  backdrop.style.opacity = String(backdropAlpha);
+}
+
+function onCardPointerUp(event: PointerEvent): void {
+  if (activePointerId !== event.pointerId) return;
+
+  const card = cardRef.value;
+  const backdrop = backdropRef.value;
+  const wasDragging = isDragging;
+  const dy = currentDragDy;
+  const elapsed = Math.max(1, performance.now() - dragStartTime);
+  const velocity = dy / elapsed;
+
+  if (card && card.hasPointerCapture(event.pointerId)) {
+    try {
+      card.releasePointerCapture(event.pointerId);
+    } catch {
+      /* already released */
+    }
+  }
+
+  activePointerId = null;
+  isDragging = false;
+  dragFromBody = false;
+  isCardDragging.value = false;
+
+  if (!wasDragging || !card || !backdrop) return;
+
+  if (dy >= 100 || (dy > 24 && velocity > 0.11)) {
+    closeToPivot();
+    return;
+  }
+
+  const startTransform = card.style.transform || 'translate3d(0, 0, 0)';
+  const startBackdropOpacity = Number.parseFloat(backdrop.style.opacity) || 1;
+  card.style.transform = '';
+  backdrop.style.opacity = '';
+
+  currentCardAnim = card.animate(
+    [{ transform: startTransform }, { transform: 'translate3d(0, 0, 0)' }],
+    {
+      duration: 220,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    }
+  );
+  currentBackdropAnim = backdrop.animate([{ opacity: startBackdropOpacity }, { opacity: 1 }], {
+    duration: 220,
+    easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  });
+}
+
+function onDocumentClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement | null;
+  const trigger = target?.closest<HTMLElement>('[data-doc-id]');
+  if (!trigger) return;
+
+  const docId = trigger.getAttribute('data-doc-id');
+  if (!docId) return;
+
+  event.preventDefault();
+  openFromTrigger(docId, trigger);
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  if (!isOpen.value) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeToPivot();
+  } else if (event.key === 'ArrowLeft' && !isClosing) {
+    switchEntry(prevEntry.value, true);
+  } else if (event.key === 'ArrowRight' && !isClosing) {
+    switchEntry(nextEntry.value, true);
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('keydown', onKeyDown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick);
+  document.removeEventListener('keydown', onKeyDown);
+  cancelActiveAnimations();
+  resetDragState();
+  document.body.style.overflow = '';
+});
+</script>
+
+<template>
+  <Teleport to="body">
+    <div v-if="isOpen && activeEntry" class="doc-overlay">
+      <div
+        ref="backdropRef"
+        class="doc-backdrop"
+        aria-hidden="true"
+        @click="closeToPivot"
+      />
+
+      <div
+        ref="cardRef"
+        class="doc-card"
+        :class="{ 'doc-card--dragging': isCardDragging }"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="`doc-title-${activeEntry.id}`"
+        @click.stop
+        @pointermove="onCardPointerMove"
+        @pointerup="onCardPointerUp"
+        @pointercancel="onCardPointerUp"
+      >
+        <header
+          class="doc-card__header"
+          @pointerdown="(e) => onCardPointerDown(e, false)"
+        >
+          <div class="doc-card__meta">
+            <span class="doc-card__code">
+              <span class="doc-card__dot" aria-hidden="true" />
+              {{ activeEntry.code }} // {{ activeEntry.category.toUpperCase() }}
+            </span>
+            <span class="doc-card__period">{{ activeEntry.period }} · {{ activeEntry.location }}</span>
+          </div>
+
+          <button
+            ref="closeBtnRef"
+            type="button"
+            class="doc-card__close"
+            aria-label="Close documentation card"
+            @click="closeToPivot"
+          >
+            &gt; CLOSE [ESC]
+          </button>
+        </header>
+
+        <div
+          ref="scrollBodyRef"
+          class="doc-card__body"
+          @pointerdown="(e) => onCardPointerDown(e, true)"
+        >
+          <div class="doc-card__hero">
+            <div class="doc-card__badge">{{ activeEntry.metricBadge }}</div>
+            <h2 :id="`doc-title-${activeEntry.id}`" class="doc-card__title">
+              {{ activeEntry.title }}
+            </h2>
+            <p class="doc-card__org">&gt; {{ activeEntry.organizationOrStack }}</p>
+            <p class="doc-card__summary">{{ activeEntry.shortSummary }}</p>
+
+            <ul class="doc-card__tags" aria-label="Technologies and focus areas">
+              <li v-for="tag in activeEntry.stackTags" :key="tag" class="doc-card__tag">
+                {{ tag }}
+              </li>
+            </ul>
+          </div>
+
+          <section class="doc-card__section">
+            <h3 class="doc-card__section-title">&gt; VERIFIED IMPACT &amp; DELIVERABLES</h3>
+            <ul class="doc-card__list">
+              <li v-for="(item, idx) in activeEntry.highlights" :key="idx">
+                <span class="doc-card__bullet" aria-hidden="true">▸</span>
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section
+            v-for="sec in activeEntry.documentationSections"
+            :key="sec.heading"
+            class="doc-card__section"
+          >
+            <h3 class="doc-card__section-title">&gt; {{ sec.heading }}</h3>
+            <p class="doc-card__prose">{{ sec.body }}</p>
+          </section>
+
+          <section class="doc-card__section">
+            <h3 class="doc-card__section-title">&gt; DOCUMENTATION ARTIFACTS</h3>
+            <div class="doc-card__artifacts">
+              <div
+                v-for="artifact in activeEntry.artifacts"
+                :key="artifact.label"
+                class="doc-artifact"
+              >
+                <div class="doc-artifact__top">
+                  <span class="doc-artifact__label">{{ artifact.label }}</span>
+                  <span class="doc-artifact__status">{{ artifact.status }}</span>
+                </div>
+                <div class="doc-artifact__canvas">
+                  <span class="doc-artifact__frame-tag">[ PLACEHOLDER // {{ artifact.kind }} ]</span>
+                  <p class="doc-artifact__caption">{{ artifact.caption }}</p>
+                </div>
+              </div>
+            </div>
+            <p class="doc-card__placeholder-note">// {{ activeEntry.placeholderNote }}</p>
+          </section>
+        </div>
+
+        <footer class="doc-card__footer">
+          <button type="button" class="doc-card__nav-btn" @click="switchEntry(prevEntry)">
+            &lt; PREV: {{ prevEntry?.code }}
+          </button>
+          <span class="doc-card__counter">
+            {{ activeIndex + 1 }} / {{ ALL_ENTRIES.length }}
+          </span>
+          <button type="button" class="doc-card__nav-btn" @click="switchEntry(nextEntry)">
+            NEXT: {{ nextEntry?.code }} &gt;
+          </button>
+        </footer>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+.doc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.doc-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.doc-card {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  max-height: min(84dvh, 780px);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-device);
+  border: 1px solid var(--color-edge-strong);
+  border-radius: var(--radius-stage);
+  color: var(--color-text);
+  overflow: hidden;
+  transform-origin: center center;
+}
+
+.doc-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background-color: var(--color-panel);
+  border-bottom: 1px solid var(--color-edge);
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.doc-card--dragging .doc-card__header {
+  cursor: grabbing;
+}
+
+.doc-card--dragging {
+  user-select: none;
+}
+
+.doc-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.doc-card__code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: slashed-zero tabular-nums;
+  color: var(--color-action-panel);
+}
+
+.doc-card__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color-action);
+}
+
+.doc-card__period {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: slashed-zero tabular-nums;
+  color: var(--color-muted);
+}
+
+.doc-card__close {
+  background-color: var(--color-command-fill);
+  color: var(--color-text);
+  border: 0;
+  border-radius: var(--radius-chip);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.doc-card__close:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doc-card__close:hover {
+    background-color: var(--color-action);
+  }
+}
+
+.doc-card__body {
+  padding: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.doc-card__hero {
+  border-bottom: 1px solid var(--color-edge);
+  padding-bottom: 22px;
+}
+
+.doc-card__badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background-color: var(--color-blue);
+  background-image: linear-gradient(to right, var(--color-blue), var(--color-mint));
+  color: #000000;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: slashed-zero tabular-nums;
+  margin-bottom: 14px;
+}
+
+.doc-card__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--color-text);
+}
+
+.doc-card__org {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  color: var(--color-action-panel);
+}
+
+.doc-card__summary {
+  margin: 0 0 18px;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--color-rail);
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.doc-card__tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.doc-card__tag {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-edge);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+}
+
+.doc-card__section-title {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.doc-card__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.doc-card__list li {
+  display: flex;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.doc-card__bullet {
+  color: var(--color-action);
+  flex-shrink: 0;
+}
+
+.doc-card__prose {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-rail);
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.doc-card__artifacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.doc-artifact {
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-canvas);
+  overflow: hidden;
+}
+
+.doc-artifact__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--color-panel);
+  border-bottom: 1px solid var(--color-edge);
+}
+
+.doc-artifact__label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.doc-artifact__status {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-action-panel);
+  white-space: nowrap;
+}
+
+.doc-artifact__canvas {
+  position: relative;
+  min-height: 132px;
+  padding: 18px 16px;
+  background-color: #08080a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.doc-artifact__frame-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-action-panel);
+}
+
+.doc-artifact__caption {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.doc-card__placeholder-note {
+  margin: 12px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+}
+
+.doc-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background-color: var(--color-panel);
+  border-top: 1px solid var(--color-edge);
+  flex-shrink: 0;
+}
+
+.doc-card__nav-btn {
+  background: transparent;
+  border: 1px solid var(--color-edge);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.doc-card__nav-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doc-card__nav-btn:hover {
+    border-color: var(--color-action);
+    color: var(--color-action-panel);
+  }
+}
+
+.doc-card__counter {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums slashed-zero;
+  color: var(--color-muted);
+}
+
+@media (max-width: 640px) {
+  .doc-overlay {
+    padding: 12px;
+  }
+
+  .doc-card {
+    max-height: 88dvh;
+  }
+
+  .doc-card__header,
+  .doc-card__footer {
+    padding: 12px 16px;
+  }
+
+  .doc-card__body {
+    padding: 20px 16px;
+  }
+
+  .doc-card__nav-btn {
+    padding: 8px 9px;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-card__header {
+    cursor: default;
+  }
+
+  .doc-card__close,
+  .doc-card__nav-btn {
+    transition-property: background-color, border-color, color;
+    transition-duration: 150ms;
+  }
+
+  .doc-card__close:not(:disabled):active,
+  .doc-card__nav-btn:not(:disabled):active {
+    transform: none;
+  }
+}
+</style>

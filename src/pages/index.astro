@@ -1,0 +1,1667 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import DocumentationModal from "../components/DocumentationModal.vue";
+import { LEADERSHIP_ENTRIES, PROFILE, WORK_ENTRIES } from "../data/portfolio";
+
+const heroTiles = [
+  {
+    id: "mbugm-ketua-umum",
+    tag: "LDR_01 · 2026",
+    title: "MBUGM",
+    sub: "140 HB CUP crew",
+    tone: "warm",
+  },
+  {
+    id: "elibrary-brida",
+    tag: "WRK_01 · WEB",
+    title: "eLibrary BRIDA",
+    sub: "Vue + Laravel",
+    tone: "dark",
+  },
+  {
+    id: "balap-liar-ue5",
+    tag: "WRK_03 · GAME",
+    title: "Balap Liar",
+    sub: "UE5 · Blueprint",
+    tone: "dark",
+  },
+  {
+    id: "text-classification-ml",
+    tag: "WRK_04 · ML",
+    title: "Linear SVM",
+    sub: "98.31% accuracy",
+    tone: "cool",
+  },
+];
+
+const shortLeadershipLabels: Record<
+  string,
+  { shortTitle: string; shortMeta: string }
+> = {
+  "mbugm-ketua-umum": {
+    shortTitle: "Chairman · MBUGM",
+    shortMeta: "2026 · 140 crew",
+  },
+  "mbugm-wakil-komandan": {
+    shortTitle: "Deputy Training Commander · MBUGM",
+    shortMeta: "2025 · 80 members",
+  },
+  "trpl-ketua-angkatan": {
+    shortTitle: "Class Representative · TRPL",
+    shortMeta: "2024–Now · 110 cohort",
+  },
+  "assets-psdm": {
+    shortTitle: "HRD Staff · ASSETS",
+    shortMeta: "2024–25 · 2 programs",
+  },
+  "one-point-hrd": {
+    shortTitle: "VP HRD · One Point",
+    shortMeta: "2021–22 · HR & training",
+  },
+  "osis-sman1": {
+    shortTitle: "OSIS · SMAN 1 SMG",
+    shortMeta: "2021–23 · 415 students",
+  },
+  "ketua-kelas-sman1": {
+    shortTitle: "Class President · X–XII",
+    shortMeta: "2021–24 · 41 students",
+  },
+  "dekorasi-wisuda": {
+    shortTitle: "Decor Lead · Wisuda",
+    shortMeta: "2024 · 4 designers",
+  },
+};
+
+const shortWorkLabels: Record<string, string> = {
+  "elibrary-brida": "eLibrary BRIDA",
+  "project-tracker": "Project Tracker",
+  "balap-liar-ue5": "Balap Liar (UE5)",
+  "text-classification-ml": "Linear SVM (ML)",
+  "laravel-ghcr-cicd": "Laravel Docker GHCR",
+};
+---
+
+<BaseLayout>
+  <!-- 1. FRAMED PRODUCT OPENING -->
+  <section id="top" class="hero-section page-wrap">
+    <div class="stage-frame hero-stage">
+      <div class="hero-stage__left hero-enter">
+        <h1 class="t-display">
+          Software Engineer and <span class="pink">Organization</span>
+        </h1>
+
+        <p class="t-label hero-credibility">
+          UGM TRPL &apos;24 · MBUGM chairman 2026
+        </p>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 01 / Stack</p>
+          <p class="terminal-tip__body">
+            Vue.js, Laravel, Docker &amp; UE5. Click any card for docs.
+          </p>
+        </div>
+
+        <a class="primary-command t-action" href={`mailto:${PROFILE.email}`}>
+          <span class="primary-command__dot" aria-hidden="true">
+            ↓
+          </span>
+          <span>Email me</span>
+        </a>
+
+        <div class="hero-badges" aria-label="Core context">
+          <div class="compat-badge t-mono-caps">
+            <span class="compat-badge__dot" aria-hidden="true">
+              ▸
+            </span>
+            D4 TRPL · UGM
+          </div>
+          <div class="compat-badge t-mono-caps">
+            <span class="compat-badge__dot" aria-hidden="true">
+              ▸
+            </span>
+            Yogyakarta · ID
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stage__right hero-enter-delay">
+        <div class="hero-theater">
+          <div class="plate plate--warm" aria-hidden="true"></div>
+          <div class="plate plate--cool" aria-hidden="true"></div>
+
+          <div
+            class="hero-device"
+            role="region"
+            aria-label="Interactive Avirza terminal deck"
+          >
+            <div class="hero-device__bar">
+              <span class="hero-device__status">
+                <span class="hero-device__led" aria-hidden="true"></span>
+                AVIRZA_OS
+              </span>
+              <span class="hero-device__loc">2026</span>
+            </div>
+
+            <div class="hero-device__intro">
+              <p class="hero-device__name">{PROFILE.name}</p>
+              <p class="hero-device__sub">Select a module to expand docs.</p>
+            </div>
+
+            <div class="hero-device__grid">
+              {heroTiles.map((tile) => (
+                <button
+                  type="button"
+                  class={`device-tile device-tile--${tile.tone} doc-trigger`}
+                  data-doc-id={tile.id}
+                >
+                  <span class="device-tile__tag">{tile.tag}</span>
+                  <strong class="device-tile__title">{tile.title}</strong>
+                  <span class="device-tile__sub">{tile.sub}</span>
+                </button>
+              ))}
+            </div>
+
+            <div class="hero-device__footer t-annotation">
+              &gt; Click any card to open docs
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CREDIBILITY & LEADERSHIP RAIL -->
+  <section id="leadership" class="rail-section page-wrap">
+    <div class="rail-header">
+      <h2 class="t-label">Leading teams at</h2>
+      <span class="t-annotation rail-hint">&gt; Click role for docs</span>
+    </div>
+
+    <div
+      class="rail-grid"
+      role="list"
+      aria-label="Leadership and organizational roles"
+    >
+      {LEADERSHIP_ENTRIES.map((role) => {
+        const short = shortLeadershipLabels[role.id];
+        return (
+          <button
+            type="button"
+            class="rail-cell doc-trigger"
+            data-doc-id={role.id}
+          >
+            <span class="rail-cell__meta">
+              {short?.shortMeta ?? role.period}
+            </span>
+            <strong class="rail-cell__title">
+              {short?.shortTitle ?? role.title}
+            </strong>
+          </button>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 3. ALTERNATING CAPABILITY CHAPTERS -->
+  <section id="work" class="chapter-section page-wrap">
+    <!-- Chapter 1: Web Systems -->
+    <div class="stage-frame feature-stage">
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Ship real <span class="pink">web</span> systems
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 02 / Web</p>
+          <p class="terminal-tip__body">
+            Vue.js + Laravel 6-role eLibrary &amp; tracker.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="elibrary-brida"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open web docs</span>
+        </button>
+      </div>
+
+      <div class="feature-half feature-half--visual">
+        <div class="collage collage--right">
+          <button
+            type="button"
+            class="collage-panel collage-panel--back doc-trigger"
+            data-doc-id="project-tracker"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_02</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Project Tracker</em>
+            <p class="t-panel">Tasks, milestones &amp; team sync.</p>
+          </button>
+
+          <button
+            type="button"
+            class="collage-panel collage-panel--front doc-trigger"
+            data-doc-id="elibrary-brida"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_01 · Vue + Laravel</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">eLibrary BRIDA</em>
+            <p class="t-panel">6 user roles, upload &amp; review.</p>
+          </button>
+
+          <button
+            type="button"
+            class="floating-chip floating-chip--warm doc-trigger t-card"
+            data-doc-id="elibrary-brida"
+          >
+            <strong>6 user roles</strong>
+            Search, upload &amp; role access.
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter 2: Game Development Only (Reversed sides) -->
+    <div class="stage-frame feature-stage feature-stage--reversed">
+      <div class="feature-half feature-half--visual">
+        <div class="collage collage--left">
+          <button
+            type="button"
+            class="collage-panel collage-panel--back doc-trigger"
+            data-doc-id="balap-liar-ue5"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_03 · Gameplay</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Race AI &amp; Power-Ups</em>
+            <p class="t-panel">Rival pathing, pickups &amp; HUD.</p>
+          </button>
+
+          <button
+            type="button"
+            class="collage-panel collage-panel--front doc-trigger"
+            data-doc-id="balap-liar-ue5"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_03 · UE5</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Balap Liar</em>
+            <p class="t-panel">Vehicle controls, physics &amp; chase cam.</p>
+          </button>
+
+          <button
+            type="button"
+            class="floating-chip floating-chip--cool doc-trigger t-card"
+            data-doc-id="balap-liar-ue5"
+          >
+            <strong>UE5 + Blueprint</strong>
+            3D racing prototype &amp; HUD.
+          </button>
+        </div>
+      </div>
+
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Build interactive <span class="pink">game</span> worlds
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 03 / Game Dev</p>
+          <p class="terminal-tip__body">
+            Unreal Engine 5, Blueprint &amp; Unity skills.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="balap-liar-ue5"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open game docs</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chapter 3: Machine Learning Only -->
+    <div class="stage-frame feature-stage">
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Train accurate <span class="pink">ML</span> classifiers
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 04 / Machine Learning</p>
+          <p class="terminal-tip__body">
+            Kaggle 5,572-message text classification benchmark.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="text-classification-ml"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open ML docs</span>
+        </button>
+      </div>
+
+      <div class="feature-half feature-half--visual">
+        <div class="collage collage--right">
+          <button
+            type="button"
+            class="collage-panel collage-panel--back doc-trigger"
+            data-doc-id="text-classification-ml"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_04 · Baseline</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Multinomial Naive Bayes</em>
+            <p class="t-panel">Benchmarked on 5,572 Kaggle texts.</p>
+          </button>
+
+          <button
+            type="button"
+            class="collage-panel collage-panel--front doc-trigger"
+            data-doc-id="text-classification-ml"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_04 · Linear SVM</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Linear SVM Classifier</em>
+            <p class="t-panel">Highest evaluation accuracy achieved.</p>
+          </button>
+
+          <button
+            type="button"
+            class="floating-chip floating-chip--warm doc-trigger t-card"
+            data-doc-id="text-classification-ml"
+          >
+            <strong>98.31% SVM</strong>
+            5,572 Kaggle text messages.
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter 4: Deployment & CI/CD Only (Reversed sides) -->
+    <div class="stage-frame feature-stage feature-stage--reversed">
+      <div class="feature-half feature-half--visual">
+        <div class="collage collage--left">
+          <button
+            type="button"
+            class="collage-panel collage-panel--back doc-trigger"
+            data-doc-id="laravel-ghcr-cicd"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_05 · GitHub Actions</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Automated GHCR Publish</em>
+            <p class="t-panel">CI workflow builds &amp; pushes images.</p>
+          </button>
+
+          <button
+            type="button"
+            class="collage-panel collage-panel--front doc-trigger"
+            data-doc-id="laravel-ghcr-cicd"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">WRK_05 · Docker</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Laravel Container</em>
+            <p class="t-panel">Multi-stage build &amp; non-root runtime.</p>
+          </button>
+
+          <button
+            type="button"
+            class="floating-chip floating-chip--silver doc-trigger t-card"
+            data-doc-id="laravel-ghcr-cicd"
+          >
+            <strong>Non-root + health</strong>
+            Hardened GHCR container pipeline.
+          </button>
+        </div>
+      </div>
+
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Ship reliable <span class="pink">container</span> deployments
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 05 / CI/CD &amp; Docker</p>
+          <p class="terminal-tip__body">
+            Multi-stage Laravel builds published to GHCR.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="laravel-ghcr-cicd"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open CI/CD docs</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chapter 5: Organizational Teams Only -->
+    <div class="stage-frame feature-stage">
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Lead cross-division <span class="pink">teams</span>
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 06 / Organizations</p>
+          <p class="terminal-tip__body">
+            MBUGM executive board, HB CUP 2026 &amp; TRPL UGM.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="mbugm-ketua-umum"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open team docs</span>
+        </button>
+      </div>
+
+      <div class="feature-half feature-half--visual">
+        <div class="collage collage--right">
+          <button
+            type="button"
+            class="collage-panel collage-panel--back doc-trigger"
+            data-doc-id="trpl-ketua-angkatan"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">LDR_03 · TRPL UGM</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">Cohort &amp; HRD Liaison</em>
+            <p class="t-panel">110 TRPL students &amp; ASSETS programs.</p>
+          </button>
+
+          <button
+            type="button"
+            class="collage-panel collage-panel--front doc-trigger"
+            data-doc-id="mbugm-ketua-umum"
+          >
+            <div class="collage-panel__top">
+              <span class="collage-panel__code">LDR_01 · MBUGM 2026</span>
+              <span class="collage-panel__action">▸ Docs</span>
+            </div>
+            <em class="collage-panel__title">HB CUP 2026 &amp; Board</em>
+            <p class="t-panel">8 officers, 5 divisions &amp; 140 crew.</p>
+          </button>
+
+          <button
+            type="button"
+            class="floating-chip floating-chip--cool doc-trigger t-card"
+            data-doc-id="mbugm-wakil-komandan"
+          >
+            <strong>80 members</strong>4 MBUGM training sessions led.
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. QUANTIFIED PROOF THEATER -->
+  <section id="proof" class="proof-section page-wrap">
+    <div class="stage-frame feature-stage feature-stage--proof feature-stage--reversed">
+      <div class="feature-half feature-half--visual">
+        <div class="proof-sculpture">
+          <button
+            type="button"
+            class="proof-card proof-card--warm t-card doc-trigger"
+            data-doc-id="mbugm-ketua-umum"
+          >
+            <strong>140 members</strong>
+            HB CUP 2026 production crew.
+          </button>
+
+          <button
+            type="button"
+            class="proof-card proof-card--silver t-card doc-trigger"
+            data-doc-id="text-classification-ml"
+          >
+            <strong>98.31% accuracy</strong>
+            Linear SVM on 5,572 messages.
+          </button>
+
+          <button
+            type="button"
+            class="proof-card proof-card--cool t-card doc-trigger"
+            data-doc-id="osis-sman1"
+          >
+            <strong>415 students</strong>
+            OSIS programs at SMAN 1 Semarang.
+          </button>
+        </div>
+      </div>
+
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Lead <span class="pink">140+</span> members to ship
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 07 / Impact</p>
+          <p class="terminal-tip__body">
+            Engineering paired with team leadership.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="mbugm-ketua-umum"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open MBUGM docs</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CLOSING CHARCOAL DIRECTORY -->
+  <footer id="contact" class="directory-section page-wrap">
+    <div class="directory-panel">
+      <div class="directory-top">
+        <h2 class="t-label">Stay connected</h2>
+        <span class="directory-mark">{PROFILE.wordmark}</span>
+      </div>
+
+      <div class="directory-columns">
+        <div class="directory-col">
+          <p class="directory-col__head t-mono-caps">&gt; Contact</p>
+          <a class="directory-link" href={`mailto:${PROFILE.email}`}>
+            &gt; {PROFILE.email}
+          </a>
+          <a class="directory-link" href={`mailto:${PROFILE.ugmEmail}`}>
+            &gt; {PROFILE.ugmEmail}
+          </a>
+          <a class="directory-link" href="tel:+6281215733320">
+            &gt; {PROFILE.phone}
+          </a>
+          <p class="directory-text">&gt; {PROFILE.location}</p>
+        </div>
+
+        <div class="directory-col">
+          <p class="directory-col__head t-mono-caps">&gt; Work</p>
+          {WORK_ENTRIES.map((item) => (
+            <button
+              type="button"
+              class="directory-btn doc-trigger"
+              data-doc-id={item.id}
+            >
+              &gt; {shortWorkLabels[item.id] ?? item.title}
+            </button>
+          ))}
+        </div>
+
+        <div class="directory-col">
+          <p class="directory-col__head t-mono-caps">
+            &gt; Leadership &amp; Study
+          </p>
+          {LEADERSHIP_ENTRIES.slice(0, 4).map((item) => (
+            <button
+              type="button"
+              class="directory-btn doc-trigger"
+              data-doc-id={item.id}
+            >
+              &gt; {shortLeadershipLabels[item.id]?.shortTitle ?? item.title}
+            </button>
+          ))}
+          <p class="directory-text">&gt; D4 TRPL · UGM (2024–Now)</p>
+          <p class="directory-text">&gt; SMAN 1 Semarang (2021–24)</p>
+        </div>
+      </div>
+
+      <div class="directory-bottom">
+        <div class="directory-actions">
+          <a class="primary-command t-action" href={`mailto:${PROFILE.email}`}>
+            <span class="primary-command__dot" aria-hidden="true">
+              ↓
+            </span>
+            <span>Email me</span>
+          </a>
+          <div class="stack-badges" aria-label="Core technical skills">
+            <span class="stack-badge t-mono-caps">Vue.js</span>
+            <span class="stack-badge t-mono-caps">Laravel</span>
+            <span class="stack-badge t-mono-caps">Docker</span>
+            <span class="stack-badge t-mono-caps">UE5</span>
+          </div>
+        </div>
+
+        <p class="directory-legal">
+          {PROFILE.languages} · © 2026 {PROFILE.name}
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <DocumentationModal client:load />
+
+  <script>
+    const railGrid = document.querySelector<HTMLElement>(".rail-grid");
+    if (
+      railGrid &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const cells = Array.from(
+        railGrid.querySelectorAll<HTMLElement>(".rail-cell"),
+      );
+      const delays = [0, 35, 65, 90, 110, 125, 140, 150];
+      const rect = railGrid.getBoundingClientRect();
+
+      if (rect.top > window.innerHeight * 0.95) {
+        railGrid.setAttribute("data-rail-pending", "true");
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            observer.disconnect();
+            railGrid.removeAttribute("data-rail-pending");
+
+            cells.forEach((cell, index) => {
+              cell.animate(
+                [
+                  { opacity: 0, transform: "translateY(8px)" },
+                  { opacity: 1, transform: "translateY(0)" },
+                ],
+                {
+                  duration: 280,
+                  delay: delays[index] ?? 150,
+                  easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+                  fill: "backwards",
+                },
+              );
+            });
+          },
+          { threshold: 0.12 },
+        );
+
+        observer.observe(railGrid);
+      }
+    }
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (!prefersReduced) {
+      const stacks = Array.from(
+        document.querySelectorAll<HTMLElement>(".collage, .proof-sculpture"),
+      );
+      const layerSteps = [
+        { offset: "0 12px", duration: 2300, delay: 0 },
+        { offset: "0 12px", duration: 2500, delay: 260 },
+        { offset: "0 12px", duration: 2400, delay: 520 },
+      ];
+
+      const enableFloat = (item: HTMLElement) => {
+        if (item.isConnected) {
+          item.dataset.floating = "true";
+        }
+      };
+
+      const pendingStacks = stacks.filter((stack) => {
+        const rect = stack.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.95) {
+          stack.setAttribute("data-stack-pending", "true");
+          return true;
+        }
+        Array.from(stack.children).forEach((child) =>
+          enableFloat(child as HTMLElement),
+        );
+        return false;
+      });
+
+      if (pendingStacks.length > 0) {
+        const stackObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const stack = entry.target as HTMLElement;
+              stackObserver.unobserve(stack);
+              stack.removeAttribute("data-stack-pending");
+
+              const items = Array.from(stack.children) as HTMLElement[];
+              items.forEach((item, index) => {
+                const step = layerSteps[index] ?? layerSteps[2];
+                item.animate(
+                  [{ opacity: 0 }, { opacity: 1 }],
+                  {
+                    duration: 900,
+                    delay: step.delay,
+                    easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+                    fill: "backwards",
+                  },
+                );
+                const moveAnim = item.animate(
+                  [
+                    { translate: step.offset },
+                    { translate: "0 0" },
+                  ],
+                  {
+                    duration: step.duration,
+                    delay: step.delay,
+                    easing: "cubic-bezier(0.37, 0, 0.63, 1)",
+                    fill: "backwards",
+                  },
+                );
+                moveAnim.finished.then(() => enableFloat(item)).catch(() => {});
+              });
+            }
+          },
+          { threshold: 0.16 },
+        );
+
+        pendingStacks.forEach((stack) => stackObserver.observe(stack));
+      }
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  /* 1. HERO */
+  .hero-section {
+    padding-top: 85px;
+  }
+
+  .hero-stage {
+    min-height: 640px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .hero-stage__left {
+    flex: 1 1 300px;
+    min-width: 0;
+    z-index: 2;
+  }
+
+  .hero-credibility {
+    margin-top: 16px;
+    color: var(--color-rail);
+  }
+
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 15px;
+    margin-top: 20px;
+  }
+
+  .compat-badge {
+    min-height: 45px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: var(--color-device);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-chip);
+    color: var(--color-text);
+  }
+
+  .compat-badge__dot {
+    color: var(--color-action);
+  }
+
+  .hero-stage__right {
+    flex: 1 1 300px;
+    min-width: 0;
+    min-height: 540px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .hero-theater {
+    position: relative;
+    width: 350px;
+    max-width: 100%;
+    min-height: 540px;
+    margin-top: -44px;
+  }
+
+  .plate {
+    position: absolute;
+    width: 300px;
+    height: 480px;
+    border-radius: var(--radius-device);
+    pointer-events: none;
+  }
+
+  .plate--warm {
+    top: -22px;
+    inset-inline-start: -26px;
+    background: linear-gradient(
+      180deg,
+      var(--color-yellow),
+      var(--color-magenta)
+    );
+  }
+
+  .plate--cool {
+    bottom: -22px;
+    inset-inline-end: -26px;
+    background: linear-gradient(180deg, var(--color-blue), var(--color-mint));
+  }
+
+  .hero-device {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    min-height: 540px;
+    background-color: var(--color-device);
+    border: 6px solid var(--color-device-rim);
+    border-radius: var(--radius-device);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hero-device__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-edge);
+    padding-bottom: 10px;
+  }
+
+  .hero-device__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text);
+    font-weight: 700;
+  }
+
+  .hero-device__led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--color-action);
+  }
+
+  .hero-device__name {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+  }
+
+  .hero-device__sub {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+  }
+
+  .hero-device__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    flex: 1;
+  }
+
+  .device-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background-color: #141416;
+    color: var(--color-text);
+  }
+
+  .device-tile--warm {
+    background-color: var(--color-yellow);
+    background-image: linear-gradient(
+      155deg,
+      var(--color-yellow),
+      var(--color-magenta)
+    );
+    color: #000000;
+    border-color: transparent;
+  }
+
+  .device-tile--cool {
+    background-color: var(--color-blue);
+    background-image: linear-gradient(
+      155deg,
+      var(--color-blue),
+      var(--color-mint)
+    );
+    color: #000000;
+    border-color: transparent;
+  }
+
+  .device-tile__tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-variant-numeric: slashed-zero tabular-nums;
+    opacity: 0.85;
+  }
+
+  .device-tile__title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 8px 0 4px;
+  }
+
+  .device-tile__sub {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    opacity: 0.9;
+  }
+
+  .hero-device__footer {
+    color: var(--color-muted);
+    border-top: 1px solid var(--color-edge);
+    padding-top: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  /* 2. CREDIBILITY / LEADERSHIP RAIL */
+  .rail-section {
+    padding-top: 100px;
+  }
+
+  .rail-header {
+    max-width: var(--container-max);
+    margin: 0 auto 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .rail-hint {
+    color: var(--color-muted);
+  }
+
+  .rail-grid {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .rail-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 16px;
+    min-height: 82px;
+    background-color: var(--color-device);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-chip);
+  }
+
+  .rail-cell__meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--color-action-panel);
+  }
+
+  .rail-cell__title {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-rail);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .device-tile:hover,
+    .collage-panel:hover,
+    .floating-chip:hover,
+    .proof-card:hover {
+      translate: 0 -3px;
+    }
+
+    .rail-cell:hover {
+      translate: 0 -2px;
+    }
+
+    .rail-cell:hover .rail-cell__title {
+      color: var(--color-text);
+    }
+  }
+
+  .rail-grid[data-rail-pending="true"] .rail-cell {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  /* 3. ALTERNATING CHAPTERS */
+  .chapter-section {
+    padding-top: 0;
+  }
+
+  .feature-stage {
+    margin-top: 130px;
+    min-height: 480px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .feature-half {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+
+  .feature-half--text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .feature-half--visual {
+    position: relative;
+    min-height: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .collage {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    min-height: 320px;
+  }
+
+  .collage-panel {
+    position: absolute;
+    width: min(330px, 84%);
+    padding: 18px;
+    background-color: var(--color-device);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-panel);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .collage[data-stack-pending='true'] > *,
+  .proof-sculpture[data-stack-pending='true'] > * {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  @keyframes float-tilt-right-back {
+    0% {
+      transform: perspective(900px) rotateY(-10deg) translate3d(0, 0, 0);
+    }
+    100% {
+      transform: perspective(900px) rotateY(-10deg) translate3d(0, -12px, 0);
+    }
+  }
+
+  @keyframes float-tilt-right-front {
+    0% {
+      transform: perspective(900px) rotateY(-8deg) translate3d(0, 0, 0);
+    }
+    100% {
+      transform: perspective(900px) rotateY(-8deg) translate3d(0, -12px, 0);
+    }
+  }
+
+  @keyframes float-tilt-left-back {
+    0% {
+      transform: perspective(900px) rotateY(10deg) translate3d(0, 0, 0);
+    }
+    100% {
+      transform: perspective(900px) rotateY(10deg) translate3d(0, -12px, 0);
+    }
+  }
+
+  @keyframes float-tilt-left-front {
+    0% {
+      transform: perspective(900px) rotateY(8deg) translate3d(0, 0, 0);
+    }
+    100% {
+      transform: perspective(900px) rotateY(8deg) translate3d(0, -12px, 0);
+    }
+  }
+
+  @keyframes float-chip {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(0, -12px, 0);
+    }
+  }
+
+  .collage--right .collage-panel--back {
+    top: 8px;
+    inset-inline-start: 0;
+    transform: perspective(900px) rotateY(-10deg);
+  }
+
+  .collage--right .collage-panel--front {
+    top: 104px;
+    inset-inline-end: -14px;
+    border-color: rgba(255, 255, 255, 0.34);
+    transform: perspective(900px) rotateY(-8deg);
+    z-index: 2;
+  }
+
+  .collage--left .collage-panel--back {
+    top: 8px;
+    inset-inline-end: 0;
+    transform: perspective(900px) rotateY(10deg);
+  }
+
+  .collage--left .collage-panel--front {
+    top: 104px;
+    inset-inline-start: -14px;
+    border-color: rgba(255, 255, 255, 0.34);
+    transform: perspective(900px) rotateY(8deg);
+    z-index: 2;
+  }
+
+  .collage-panel__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .collage-panel__code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--color-muted);
+  }
+
+  .collage-panel__action {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-action-panel);
+  }
+
+  .collage-panel__title {
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+  }
+
+  .collage-panel p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .floating-chip {
+    position: absolute;
+    top: 204px;
+    width: 260px;
+    max-width: 82%;
+    padding: 15px 18px;
+    border: 0;
+    border-radius: var(--radius-chip);
+    color: #000000;
+    z-index: 3;
+  }
+
+  .collage--right .floating-chip {
+    inset-inline-start: 16px;
+  }
+
+  .collage--left .floating-chip {
+    inset-inline-end: 16px;
+  }
+
+  .floating-chip--warm {
+    background-color: var(--color-yellow);
+    background-image: linear-gradient(
+      to right,
+      var(--color-yellow),
+      var(--color-magenta)
+    );
+  }
+
+  .floating-chip--cool {
+    background-color: var(--color-blue);
+    background-image: linear-gradient(
+      to right,
+      var(--color-blue),
+      var(--color-mint)
+    );
+  }
+
+  .floating-chip--silver {
+    background-color: var(--color-silver);
+    background-image: linear-gradient(
+      to right,
+      var(--color-silver),
+      var(--color-text)
+    );
+  }
+
+  /* 4. QUANTIFIED PROOF THEATER */
+  .proof-section {
+    padding-top: 0;
+  }
+
+  .proof-sculpture {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    min-height: 330px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    transform: perspective(900px) rotateX(10deg) rotateY(-10deg);
+    margin-inline-start: -24px;
+  }
+
+  .proof-card {
+    border: 0;
+    border-radius: var(--radius-chip);
+    padding: 16px 20px;
+    color: #000000;
+  }
+
+  .proof-card--warm {
+    width: min(276px, 100%);
+    background-color: var(--color-yellow);
+    background-image: linear-gradient(
+      to right,
+      var(--color-yellow),
+      var(--color-magenta)
+    );
+  }
+
+  .proof-card--silver {
+    width: min(327px, 100%);
+    align-self: center;
+    background-color: var(--color-silver);
+    background-image: linear-gradient(
+      to right,
+      var(--color-silver),
+      var(--color-text)
+    );
+    z-index: 2;
+  }
+
+  .proof-card--cool {
+    width: min(366px, 100%);
+    align-self: flex-end;
+    background-color: var(--color-blue);
+    background-image: linear-gradient(
+      to right,
+      var(--color-blue),
+      var(--color-mint)
+    );
+  }
+
+  .collage--right .collage-panel--back[data-floating='true'] {
+    animation: float-tilt-right-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .collage--right .collage-panel--front[data-floating='true'] {
+    animation: float-tilt-right-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .collage--left .collage-panel--back[data-floating='true'] {
+    animation: float-tilt-left-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .collage--left .collage-panel--front[data-floating='true'] {
+    animation: float-tilt-left-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .floating-chip[data-floating='true'] {
+    animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .proof-card--warm[data-floating='true'] {
+    animation: float-chip 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .proof-card--silver[data-floating='true'] {
+    animation: float-chip 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .proof-card--cool[data-floating='true'] {
+    animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .collage .collage-panel[data-floating='true']:hover,
+    .floating-chip[data-floating='true']:hover,
+    .proof-card[data-floating='true']:hover {
+      animation-play-state: paused;
+    }
+  }
+
+  .collage .collage-panel[data-floating='true']:focus-visible,
+  .floating-chip[data-floating='true']:focus-visible,
+  .proof-card[data-floating='true']:focus-visible {
+    animation-play-state: paused;
+  }
+
+  /* 5. CLOSING CHARCOAL DIRECTORY */
+  .directory-section {
+    padding-top: 100px;
+    padding-bottom: 100px;
+  }
+
+  .directory-panel {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    background-color: var(--color-panel);
+    border-radius: var(--radius-stage);
+    padding: 35px 30px;
+  }
+
+  .directory-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+
+  .directory-mark {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .directory-columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .directory-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .directory-col__head {
+    margin: 0 0 4px;
+    color: var(--color-muted);
+  }
+
+  .directory-link,
+  .directory-text,
+  .directory-btn {
+    margin: 0;
+    padding: 4px 0;
+    background: transparent;
+    border: 0;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+    transform-origin: left center;
+    transition:
+      color 160ms var(--ease-out),
+      scale 140ms var(--ease-out);
+  }
+
+  .directory-link:active,
+  .directory-btn:active {
+    scale: 0.98;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .directory-link,
+    .directory-btn {
+      transition-property: color;
+      transition-duration: 150ms;
+    }
+
+    .directory-link:active,
+    .directory-btn:active {
+      scale: 1;
+    }
+
+    .collage-panel,
+    .floating-chip,
+    .proof-card {
+      animation: none !important;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .directory-link:hover,
+    .directory-btn:hover {
+      color: var(--color-action-panel);
+    }
+  }
+
+  .directory-bottom {
+    margin-top: 42px;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-edge);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .directory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .stack-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stack-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 45px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-chip);
+    background-color: var(--color-device);
+    color: var(--color-rail);
+  }
+
+  .directory-legal {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--color-rail);
+    letter-spacing: 0;
+  }
+
+  @media (max-width: 960px) {
+    .hero-section {
+      padding-top: 56px;
+    }
+
+    .hero-theater {
+      margin-top: 24px;
+    }
+
+    .feature-stage {
+      margin-top: 90px;
+    }
+
+    .feature-stage--reversed {
+      flex-direction: column-reverse;
+    }
+
+    .proof-sculpture {
+      margin-inline-start: 0;
+      transform: none;
+    }
+
+    .directory-columns {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .stage-frame {
+      padding: 22px 18px;
+    }
+
+    .hero-stage__right {
+      min-height: auto;
+    }
+
+    .hero-theater {
+      min-height: auto;
+      margin-top: 14px;
+    }
+
+    .plate {
+      display: none;
+    }
+
+    .hero-device {
+      min-height: auto;
+    }
+
+    .hero-device__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .feature-half--visual {
+      min-height: auto;
+    }
+
+    .collage {
+      min-height: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .collage-panel,
+    .floating-chip {
+      position: static;
+      width: 100%;
+      max-width: 100%;
+      transform: none !important;
+    }
+
+    .proof-card {
+      width: 100%;
+      align-self: stretch;
+    }
+
+    .collage-panel,
+    .floating-chip,
+    .proof-card {
+      animation: none !important;
+    }
+
+    .directory-section {
+      padding-top: 72px;
+      padding-bottom: 72px;
+    }
+
+    .directory-panel {
+      padding: 24px 18px;
+    }
+  }
+</style>
