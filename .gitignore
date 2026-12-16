@@ -6,8 +6,22 @@
 .gemini/
 .hermes/
 .impeccable/
+.github/agents/
+.github/hooks/
+.github/skills/
 skills-lock.json
 
-# Local design notes
-CREATIVE_DESIGN_*.md
+# Local AI / agent instructions, design notes & plans
+AGENTS.md
+CLAUDE.md
+PRODUCT.md
 DESIGN.md
+CREATIVE_DESIGN_*.md
+plans/
+animation-plans/
+
+# Astro & Node
+node_modules/
+dist/
+.astro/
+.taste-skill/
