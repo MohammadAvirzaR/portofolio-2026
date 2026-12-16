@@ -1,9 +1,22 @@
 export type DocCategory = 'work' | 'leadership';
 
+export type DiagramKey =
+  | 'elibrary-rbac'
+  | 'elibrary-flow'
+  | 'tracker-board'
+  | 'tracker-milestones'
+  | 'ue5-hud'
+  | 'ue5-blueprint'
+  | 'ml-benchmark'
+  | 'ml-pipeline'
+  | 'cicd-ghcr'
+  | 'docker-stages';
+
 export interface DocumentationArtifact {
   label: string;
   caption: string;
-  kind: 'screenshot' | 'diagram' | 'log';
+  kind: 'diagram' | 'flow' | 'benchmark' | 'layers';
+  diagramKey: DiagramKey;
   status: string;
 }
 
@@ -24,7 +37,7 @@ export interface PortfolioEntry {
     body: string;
   }[];
   artifacts: DocumentationArtifact[];
-  placeholderNote: string;
+  placeholderNote?: string;
 }
 
 export const PROFILE = {
@@ -74,6 +87,12 @@ export const PROFILE = {
     'Problem Solving',
   ],
   languages: 'Bahasa Indonesia (Native) · English (Intermediate)',
+  links: {
+    github: 'https://github.com/MohammadAvirzaR',
+    linkedin: 'https://www.linkedin.com/in/radyatanza',
+    cvHref: '/cv-mohammad-avirza-radyatanza.pdf',
+    cvFilename: 'Mohammad-Avirza-Radyatanza-CV.pdf',
+  },
 } as const;
 
 export const WORK_ENTRIES: PortfolioEntry[] = [
@@ -110,20 +129,22 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
     ],
     artifacts: [
       {
-        label: 'SCREENSHOT_01 // ROLE MATRIX & DASHBOARD',
-        caption: 'Placeholder frame for Vue.js multi-role dashboard capture and permission table.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'DIAGRAM_01 // 6-ROLE ACCESS MATRIX',
+        caption:
+          'RBAC matrix mapping Role 01–06 across search, download request, upload, review, user management, and access rights.',
+        kind: 'diagram',
+        diagramKey: 'elibrary-rbac',
+        status: 'SYSTEM DIAGRAM',
       },
       {
-        label: 'SCREENSHOT_02 // DOCUMENT REVIEW QUEUE',
-        caption: 'Placeholder frame for upload → review → publish workflow states.',
-        kind: 'diagram',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'FLOW_02 // DOCUMENT REVIEW PIPELINE',
+        caption:
+          'Vue.js and Laravel request lifecycle across upload queue, editorial review states, and approved reader downloads.',
+        kind: 'flow',
+        diagramKey: 'elibrary-flow',
+        status: 'FLOW SPEC',
       },
     ],
-    placeholderNote:
-      'Visual captures pending upload; system notes above are verified from project records.',
   },
   {
     id: 'project-tracker',
@@ -153,20 +174,22 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
     ],
     artifacts: [
       {
-        label: 'SCREENSHOT_01 // TASK BOARD & PROGRESS TRACKER',
-        caption: 'Placeholder frame for board layout, status filters, and progress metrics.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'DIAGRAM_01 // TASK BOARD & STATUS LANES',
+        caption:
+          'Board state structure tracking task assignment, deadline visibility, and deliverable progress across teammates.',
+        kind: 'diagram',
+        diagramKey: 'tracker-board',
+        status: 'ARCHITECTURE',
       },
       {
-        label: 'LOG_02 // MILESTONE COORDINATION FLOW',
-        caption: 'Placeholder frame for team coordination view and status transitions.',
-        kind: 'log',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'FLOW_02 // MILESTONE COORDINATION ROLLUP',
+        caption:
+          'Milestone breakdown flow rolling task state transitions into shared team progress indicators.',
+        kind: 'flow',
+        diagramKey: 'tracker-milestones',
+        status: 'FLOW SPEC',
       },
     ],
-    placeholderNote:
-      'Visual captures pending upload; project scope and workflow notes are verified.',
   },
   {
     id: 'balap-liar-ue5',
@@ -196,20 +219,22 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
     ],
     artifacts: [
       {
-        label: 'CAPTURE_01 // VEHICLE HUD & CAMERA VIEW',
-        caption: 'Placeholder frame for UE5 in-engine viewport screenshot or gameplay clip.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'DIAGRAM_01 // UE5 HUD & CAMERA LAYOUT',
+        caption:
+          'Telemetry HUD framing alongside dynamic chase camera rig, vehicle physics feedback, and lap indicators.',
+        kind: 'diagram',
+        diagramKey: 'ue5-hud',
+        status: 'SYSTEM DIAGRAM',
       },
       {
-        label: 'GRAPH_02 // BLUEPRINT VEHICLE & AI LOGIC',
-        caption: 'Placeholder frame for Blueprint node graph of physics and power-up triggers.',
-        kind: 'diagram',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'FLOW_02 // BLUEPRINT VEHICLE & AI LOGIC',
+        caption:
+          'Modular Blueprint actor flow connecting player vehicle control, physics tuning, AI rival pathing, and power-up triggers.',
+        kind: 'flow',
+        diagramKey: 'ue5-blueprint',
+        status: 'FLOW SPEC',
       },
     ],
-    placeholderNote:
-      'Viewport captures pending upload; Unreal Engine 5 system documentation is verified.',
   },
   {
     id: 'text-classification-ml',
@@ -240,20 +265,22 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
     ],
     artifacts: [
       {
-        label: 'METRIC_01 // CONFUSION MATRIX & BENCHMARK',
-        caption: 'Placeholder frame for precision/recall comparison between NB and Linear SVM.',
-        kind: 'diagram',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'BENCHMARK_01 // NB VS LINEAR SVM EVALUATION',
+        caption:
+          'Supervised text classification benchmark across 5,572 Kaggle messages reaching 98.31% top accuracy with Linear SVM.',
+        kind: 'benchmark',
+        diagramKey: 'ml-benchmark',
+        status: 'BENCHMARK',
       },
       {
-        label: 'LOG_02 // EVALUATION RUN OUTPUT',
-        caption: 'Placeholder frame for notebook output and feature tokenization notes.',
-        kind: 'log',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'FLOW_02 // 5,572-MESSAGE NLP PIPELINE',
+        caption:
+          'Consistent preprocessing, sparse text vectorization, train/test split, and classifier comparison pipeline.',
+        kind: 'flow',
+        diagramKey: 'ml-pipeline',
+        status: 'FLOW SPEC',
       },
     ],
-    placeholderNote:
-      'Evaluation plots pending upload; benchmark methodology and accuracy are verified.',
   },
   {
     id: 'laravel-ghcr-cicd',
@@ -284,20 +311,22 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
     ],
     artifacts: [
       {
-        label: 'PIPELINE_01 // GITHUB ACTIONS → GHCR',
-        caption: 'Placeholder frame for workflow YAML run log and GHCR package tag view.',
-        kind: 'log',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'FLOW_01 // GITHUB ACTIONS → GHCR',
+        caption:
+          'Automated CI/CD workflow building, tagging, health-checking, and publishing hardened Laravel images to GHCR.',
+        kind: 'flow',
+        diagramKey: 'cicd-ghcr',
+        status: 'FLOW SPEC',
       },
       {
-        label: 'ARCH_02 // MULTI-STAGE DOCKERFILE LAYERS',
-        caption: 'Placeholder frame for builder vs non-root runtime stage diagram.',
-        kind: 'diagram',
-        status: 'PLACEHOLDER // READY FOR CAPTURE',
+        label: 'LAYERS_02 // MULTI-STAGE DOCKERFILE',
+        caption:
+          'Stage 1 composer and asset build separated from Stage 2 lean PHP/Laravel non-root runtime with container health check.',
+        kind: 'layers',
+        diagramKey: 'docker-stages',
+        status: 'ARCHITECTURE',
       },
     ],
-    placeholderNote:
-      'Pipeline logs pending upload; Dockerfile hardening and CI/CD architecture are verified.',
   },
 ];
 
@@ -329,22 +358,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Structured role distribution, rehearsal/production logistics, and external sponsorship pipelines for 80 players and 60 officials.',
       },
     ],
-    artifacts: [
-      {
-        label: 'DOC_01 // MBUGM 2026 ORG & DIVISION MAP',
-        caption: 'Placeholder frame for 5-division structure, board workflow, and timeline.',
-        kind: 'diagram',
-        status: 'PLACEHOLDER // READY FOR DOCS',
-      },
-      {
-        label: 'PHOTO_02 // HB CUP 2026 PREPARATION',
-        caption: 'Placeholder frame for team rehearsal, coordination brief, or event documentation.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR PHOTO',
-      },
-    ],
-    placeholderNote:
-      'Event documentation pending upload; MBUGM leadership scope and numbers are verified.',
+    artifacts: [],
   },
   {
     id: 'mbugm-wakil-komandan',
@@ -368,16 +382,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Managed session logistics, section readiness check-ins, and post-session technical evaluations for 80 performers together with the Training Commander.',
       },
     ],
-    artifacts: [
-      {
-        label: 'DOC_01 // TRAINING SCHEDULE & READINESS TRACKER',
-        caption: 'Placeholder frame for attendance metrics and session breakdown.',
-        kind: 'log',
-        status: 'PLACEHOLDER // READY FOR DOCS',
-      },
-    ],
-    placeholderNote:
-      'Training schedules pending upload; coordination scope is verified.',
+    artifacts: [],
   },
   {
     id: 'trpl-ketua-angkatan',
@@ -401,16 +406,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Acts as central point of contact for 110 students—consolidating academic feedback, scheduling concerns, and cohort-wide announcements between students, lecturers, and ASSETS.',
       },
     ],
-    artifacts: [
-      {
-        label: 'DOC_01 // COHORT ACADEMIC BRIDGE LOG',
-        caption: 'Placeholder frame for cohort initiatives and faculty coordination summary.',
-        kind: 'log',
-        status: 'PLACEHOLDER // READY FOR DOCS',
-      },
-    ],
-    placeholderNote:
-      'Initiative records pending upload; TRPL cohort liaison scope is verified.',
+    artifacts: [],
   },
   {
     id: 'assets-psdm',
@@ -434,16 +430,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Planned and executed upgrading workshops and internal cohesion programs tailored to software engineering students across the cohort.',
       },
     ],
-    artifacts: [
-      {
-        label: 'PHOTO_01 // UPGRADING PROGRAM DOCUMENTATION',
-        caption: 'Placeholder frame for ASSETS PSDM workshop and internal session photos.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR PHOTO',
-      },
-    ],
-    placeholderNote:
-      'Workshop photos pending upload; ASSETS HRD program records are verified.',
+    artifacts: [],
   },
   {
     id: 'one-point-hrd',
@@ -467,16 +454,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Built recruitment screening criteria, training workshops, and regular team check-ins inside a student-run company structure.',
       },
     ],
-    artifacts: [
-      {
-        label: 'DOC_01 // HR TRAINING & EVALUATION DECK',
-        caption: 'Placeholder frame for student company HR framework and team documentation.',
-        kind: 'diagram',
-        status: 'PLACEHOLDER // READY FOR DOCS',
-      },
-    ],
-    placeholderNote:
-      'Case documentation pending upload; One Point HR leadership records are verified.',
+    artifacts: [],
   },
   {
     id: 'osis-sman1',
@@ -500,16 +478,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Coordinated committee execution, student participation, and school stakeholder alignment across two academic years.',
       },
     ],
-    artifacts: [
-      {
-        label: 'PHOTO_01 // SCHOOL PROGRAM DOCUMENTATION',
-        caption: 'Placeholder frame for OSIS activity documentation across 415 participants.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR PHOTO',
-      },
-    ],
-    placeholderNote:
-      'Program photos pending upload; OSIS SMAN 1 Semarang records are verified.',
+    artifacts: [],
   },
   {
     id: 'ketua-kelas-sman1',
@@ -533,16 +502,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Sustained trust over three consecutive academic years by keeping class logistics organized and facilitating clear teacher-student communication.',
       },
     ],
-    artifacts: [
-      {
-        label: 'LOG_01 // THREE-YEAR CLASS COORDINATION',
-        caption: 'Placeholder frame for class milestone records.',
-        kind: 'log',
-        status: 'PLACEHOLDER // READY FOR DOCS',
-      },
-    ],
-    placeholderNote:
-      'Class records pending upload; three-year leadership history is verified.',
+    artifacts: [],
   },
   {
     id: 'dekorasi-wisuda',
@@ -566,16 +526,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
         body: 'Translated event theme constraints into physical visual staging, material procurement within budget, and coordinated build shifts.',
       },
     ],
-    artifacts: [
-      {
-        label: 'PHOTO_01 // STAGE CONCEPT & INSTALLATION',
-        caption: 'Placeholder frame for moodboards and finished graduation stage photos.',
-        kind: 'screenshot',
-        status: 'PLACEHOLDER // READY FOR PHOTO',
-      },
-    ],
-    placeholderNote:
-      'Installation photos pending upload; graduation stage design scope is verified.',
+    artifacts: [],
   },
 ];
 
