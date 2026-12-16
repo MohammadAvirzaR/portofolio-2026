@@ -37,7 +37,6 @@ export interface PortfolioEntry {
     body: string;
   }[];
   artifacts: DocumentationArtifact[];
-  placeholderNote?: string;
 }
 
 export const PROFILE = {

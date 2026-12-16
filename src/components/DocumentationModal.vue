@@ -1,23 +1,42 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
+import {
+  closeModal,
+  openModal,
+  releaseBackgroundInert,
+  setModalClosing,
+  switchModalEntry,
+  syncBackgroundInert,
+  uiState,
+} from '../stores/portfolioUi';
+import ArtifactVisual from './ArtifactVisual.vue';
 
-const isOpen = ref(false);
-const activeId = ref<string | null>(null);
+const props = withDefaults(
+  defineProps<{
+    managed?: boolean;
+  }>(),
+  {
+    managed: false,
+  }
+);
+
 const cardRef = ref<HTMLElement | null>(null);
 const overlayRef = ref<HTMLElement | null>(null);
 const backdropRef = ref<HTMLElement | null>(null);
 const scrollBodyRef = ref<HTMLElement | null>(null);
 const closeBtnRef = ref<HTMLButtonElement | null>(null);
-
-let inertedElements: HTMLElement[] = [];
+const scrollProgress = ref(0);
 
 let sourceEl: HTMLElement | null = null;
 let settledRect: DOMRect | null = null;
 let currentCardAnim: Animation | null = null;
 let currentBackdropAnim: Animation | null = null;
 let currentBodyAnim: Animation | null = null;
-let isClosing = false;
+let progressRafId: number | null = null;
+let presentedId: string | null = null;
+let wasClosingState = false;
+let pendingSwitchViaKeyboard = false;
 
 // Drag-to-dismiss state
 let activePointerId: number | null = null;
@@ -29,12 +48,14 @@ let dragFromBody = false;
 const isCardDragging = ref(false);
 
 const activeIndex = computed(() =>
-  activeId.value ? ALL_ENTRIES.findIndex((item) => item.id === activeId.value) : -1
+  uiState.modalId ? ALL_ENTRIES.findIndex((item) => item.id === uiState.modalId) : -1
 );
 
 const activeEntry = computed<PortfolioEntry | null>(() =>
   activeIndex.value >= 0 ? ALL_ENTRIES[activeIndex.value] : null
 );
+
+const isOpen = computed(() => activeEntry.value !== null);
 
 const prevEntry = computed<PortfolioEntry | null>(() => {
   if (activeIndex.value < 0) return null;
@@ -71,6 +92,35 @@ function cancelActiveAnimations(): void {
   }
 }
 
+function cancelProgressFrame(): void {
+  if (progressRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+    cancelAnimationFrame(progressRafId);
+  }
+  progressRafId = null;
+}
+
+function updateScrollProgressNow(): void {
+  const body = scrollBodyRef.value;
+  if (!body) {
+    scrollProgress.value = 0;
+    return;
+  }
+  const maxScroll = body.scrollHeight - body.clientHeight;
+  if (maxScroll <= 1) {
+    scrollProgress.value = 0;
+    return;
+  }
+  scrollProgress.value = clamp(body.scrollTop / maxScroll, 0, 1);
+}
+
+function onBodyScroll(): void {
+  if (progressRafId !== null) return;
+  progressRafId = requestAnimationFrame(() => {
+    progressRafId = null;
+    updateScrollProgressNow();
+  });
+}
+
 function resetDragState(): void {
   activePointerId = null;
   dragStartY = 0;
@@ -88,6 +138,7 @@ function resetDragState(): void {
 }
 
 function findBestTriggerForId(id: string): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
   const candidates = Array.from(document.querySelectorAll<HTMLElement>(`[data-doc-id="${id}"]`));
   if (candidates.length === 0) return null;
   const vh = window.innerHeight;
@@ -98,32 +149,27 @@ function findBestTriggerForId(id: string): HTMLElement | null {
   return visible ?? candidates[0];
 }
 
+function isUsablePivotEl(el: HTMLElement | null): el is HTMLElement {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (!el || !el.isConnected) return false;
+  if (el === document.body || el === document.documentElement) return false;
+  const rect = el.getBoundingClientRect();
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.width < window.innerWidth * 0.95 &&
+    rect.height < window.innerHeight * 0.95 &&
+    rect.bottom > -200 &&
+    rect.top < window.innerHeight + 200
+  );
+}
+
 function computePivotTransform(pivotRect: DOMRect, targetRect: DOMRect): string {
   const dx = pivotRect.left + pivotRect.width / 2 - (targetRect.left + targetRect.width / 2);
   const dy = pivotRect.top + pivotRect.height / 2 - (targetRect.top + targetRect.height / 2);
   const sx = clamp(pivotRect.width / targetRect.width, 0.16, 1);
   const sy = clamp(pivotRect.height / targetRect.height, 0.16, 1);
   return `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-}
-
-function applyBackgroundInert(): void {
-  const overlay = overlayRef.value;
-  if (!overlay) return;
-  for (const child of Array.from(document.body.children)) {
-    if (!(child instanceof HTMLElement)) continue;
-    if (child === overlay || child.contains(overlay)) continue;
-    if (!child.inert) {
-      child.inert = true;
-      inertedElements.push(child);
-    }
-  }
-}
-
-function releaseBackgroundInert(): void {
-  for (const el of inertedElements) {
-    el.inert = false;
-  }
-  inertedElements = [];
 }
 
 function getFocusableInsideCard(): HTMLElement[] {
@@ -142,36 +188,41 @@ function getFocusableInsideCard(): HTMLElement[] {
   );
 }
 
-async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> {
+async function performOpen(id: string, trigger: HTMLElement | null): Promise<void> {
+  if (typeof document === 'undefined') return;
   const entry = ALL_ENTRIES.find((item) => item.id === id);
   if (!entry) return;
 
   cancelActiveAnimations();
+  cancelProgressFrame();
   resetDragState();
-  isClosing = false;
+  scrollProgress.value = 0;
   sourceEl = trigger;
 
-  const firstRect = trigger.getBoundingClientRect();
-
-  activeId.value = entry.id;
-  isOpen.value = true;
+  const firstRect = isUsablePivotEl(trigger) ? trigger.getBoundingClientRect() : null;
   document.body.style.overflow = 'hidden';
 
   await nextTick();
+  if (uiState.modalId !== id || uiState.modalClosing) return;
 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
   if (!card || !backdrop) return;
 
-  applyBackgroundInert();
+  syncBackgroundInert([
+    overlayRef.value,
+    document.querySelector<HTMLElement>('[data-toast-host]'),
+  ]);
 
   if (scrollBodyRef.value) {
     scrollBodyRef.value.scrollTop = 0;
   }
+  updateScrollProgressNow();
 
   closeBtnRef.value?.focus({ preventScroll: true });
 
-  if (prefersReducedMotion()) {
+  const reduced = prefersReducedMotion();
+  if (reduced) {
     currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 160,
       easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
@@ -185,28 +236,76 @@ async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> 
 
   const lastRect = card.getBoundingClientRect();
   settledRect = lastRect;
-  const startTransform = computePivotTransform(firstRect, lastRect);
 
-  currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
-    duration: 240,
-    easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-  });
-
-  currentCardAnim = card.animate(
-    [
-      { transform: startTransform, opacity: 0.45 },
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
-    ],
-    {
-      duration: 340,
+  if (firstRect) {
+    const startTransform = computePivotTransform(firstRect, lastRect);
+    currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 240,
       easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-    }
-  );
+    });
+    currentCardAnim = card.animate(
+      [
+        { transform: startTransform, opacity: 0.45 },
+        { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+      ],
+      {
+        duration: 340,
+        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      }
+    );
+  } else {
+    currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 250,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    });
+    currentCardAnim = card.animate(
+      [
+        { transform: 'translate3d(0, 0, 0) scale(0.96)', opacity: 0 },
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+      ],
+      {
+        duration: 250,
+        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      }
+    );
+  }
+}
+
+function cleanupClosedModal(restoreFocus: boolean): void {
+  const focusTarget = sourceEl;
+  cancelActiveAnimations();
+  cancelProgressFrame();
+  resetDragState();
+  scrollProgress.value = 0;
+  settledRect = null;
+  presentedId = null;
+  wasClosingState = false;
+  sourceEl = null;
+
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = '';
+  }
+
+  if (uiState.modalId !== null) {
+    closeModal();
+  }
+  releaseBackgroundInert();
+
+  if (
+    restoreFocus &&
+    typeof document !== 'undefined' &&
+    focusTarget &&
+    focusTarget !== document.body &&
+    focusTarget !== document.documentElement &&
+    focusTarget.isConnected
+  ) {
+    focusTarget.focus({ preventScroll: true });
+  }
 }
 
 async function closeToPivot(): Promise<void> {
-  if (!isOpen.value || isClosing) return;
-  isClosing = true;
+  if (!isOpen.value || uiState.modalClosing) return;
+  setModalClosing(true);
 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
@@ -228,19 +327,14 @@ async function closeToPivot(): Promise<void> {
   cancelActiveAnimations();
 
   const reduced = prefersReducedMotion();
-  const targetRect = !reduced && sourceEl?.isConnected ? sourceEl.getBoundingClientRect() : null;
-  const hasVisiblePivot =
-    targetRect !== null &&
-    targetRect.width > 0 &&
-    targetRect.height > 0 &&
-    targetRect.bottom > -200 &&
-    targetRect.top < window.innerHeight + 200;
+  const pivotTarget = !reduced && isUsablePivotEl(sourceEl) ? sourceEl : null;
+  const targetRect = pivotTarget ? pivotTarget.getBoundingClientRect() : null;
 
-  const endTransform = hasVisiblePivot
+  const endTransform = targetRect
     ? computePivotTransform(targetRect, layoutRect)
-    : 'translate3d(0, 14px, 0) scale(0.93, 0.93)';
+    : 'translate3d(0, 0, 0) scale(0.96, 0.96)';
 
-  const duration = reduced ? 150 : 280;
+  const duration = reduced ? 150 : targetRect ? 280 : 250;
   const easing = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
   currentBackdropAnim = backdrop.animate([{ opacity: currentBackdropOpacity }, { opacity: 0 }], {
@@ -251,11 +345,16 @@ async function closeToPivot(): Promise<void> {
 
   const keyframes: Keyframe[] = reduced
     ? [{ opacity: currentOpacity }, { opacity: 0 }]
-    : [
-        { transform: startTransform, opacity: currentOpacity, offset: 0 },
-        { transform: endTransform, opacity: 0.72, offset: 0.72 },
-        { transform: endTransform, opacity: 0, offset: 1 },
-      ];
+    : targetRect
+      ? [
+          { transform: startTransform, opacity: currentOpacity, offset: 0 },
+          { transform: endTransform, opacity: 0.72, offset: 0.72 },
+          { transform: endTransform, opacity: 0, offset: 1 },
+        ]
+      : [
+          { transform: startTransform, opacity: currentOpacity },
+          { transform: endTransform, opacity: 0 },
+        ];
 
   currentCardAnim = card.animate(keyframes, { duration, easing, fill: 'forwards' });
 
@@ -265,39 +364,28 @@ async function closeToPivot(): Promise<void> {
     return;
   }
 
+  if (!uiState.modalClosing || uiState.modalId === null) return;
   finishClose();
 }
 
 function finishClose(): void {
-  const focusTarget = sourceEl;
-  cancelActiveAnimations();
-  resetDragState();
-  releaseBackgroundInert();
-  isOpen.value = false;
-  isClosing = false;
-  activeId.value = null;
-  settledRect = null;
-  document.body.style.overflow = '';
-
-  if (focusTarget && focusTarget.isConnected) {
-    focusTarget.focus({ preventScroll: true });
-  }
-  sourceEl = null;
+  cleanupClosedModal(true);
 }
 
-async function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): Promise<void> {
-  if (!entry || isClosing) return;
-  activeId.value = entry.id;
-  const matchingTrigger = findBestTriggerForId(entry.id);
+async function performSwitch(id: string, viaKeyboard: boolean): Promise<void> {
+  cancelProgressFrame();
+  const matchingTrigger = findBestTriggerForId(id);
   if (matchingTrigger) {
     sourceEl = matchingTrigger;
   }
 
   await nextTick();
+  if (uiState.modalId !== id || uiState.modalClosing) return;
 
   const body = scrollBodyRef.value;
   if (!body) return;
   body.scrollTop = 0;
+  updateScrollProgressNow();
 
   if (viaKeyboard) return;
 
@@ -321,8 +409,48 @@ async function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): P
   );
 }
 
+function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): void {
+  if (!entry || uiState.modalClosing) return;
+  pendingSwitchViaKeyboard = viaKeyboard;
+  switchModalEntry(entry.id);
+}
+
+watch(
+  [() => uiState.modalId, () => uiState.modalClosing, () => uiState.modalTriggerEl],
+  ([newId, newClosing, newTrigger]) => {
+    if (newId === null) {
+      if (presentedId !== null) {
+        cleanupClosedModal(true);
+      } else {
+        wasClosingState = false;
+      }
+      return;
+    }
+
+    if (newClosing) {
+      wasClosingState = true;
+      return;
+    }
+
+    if (presentedId === null || wasClosingState) {
+      presentedId = newId;
+      wasClosingState = false;
+      pendingSwitchViaKeyboard = false;
+      performOpen(newId, newTrigger);
+      return;
+    }
+
+    if (newId !== presentedId) {
+      presentedId = newId;
+      const viaKeyboard = pendingSwitchViaKeyboard;
+      pendingSwitchViaKeyboard = false;
+      performSwitch(newId, viaKeyboard);
+    }
+  }
+);
+
 function onCardPointerDown(event: PointerEvent, fromBody = false): void {
-  if (!isOpen.value || isClosing || prefersReducedMotion()) return;
+  if (!isOpen.value || uiState.modalClosing || prefersReducedMotion()) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
   if (activePointerId !== null) return;
 
@@ -342,7 +470,7 @@ function onCardPointerDown(event: PointerEvent, fromBody = false): void {
 }
 
 function onCardPointerMove(event: PointerEvent): void {
-  if (activePointerId !== event.pointerId || isClosing) return;
+  if (activePointerId !== event.pointerId || uiState.modalClosing) return;
 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
@@ -435,11 +563,11 @@ function onDocumentClick(event: MouseEvent): void {
   if (!docId) return;
 
   event.preventDefault();
-  openFromTrigger(docId, trigger);
+  openModal(docId, trigger);
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (!isOpen.value) return;
+  if (!isOpen.value || uiState.paletteOpen) return;
   if (event.key === 'Tab') {
     const focusables = getFocusableInsideCard();
     if (focusables.length === 0) return;
@@ -460,25 +588,29 @@ function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     closeToPivot();
-  } else if (event.key === 'ArrowLeft' && !isClosing) {
+  } else if (event.key === 'ArrowLeft' && !uiState.modalClosing) {
     switchEntry(prevEntry.value, true);
-  } else if (event.key === 'ArrowRight' && !isClosing) {
+  } else if (event.key === 'ArrowRight' && !uiState.modalClosing) {
     switchEntry(nextEntry.value, true);
   }
 }
 
 onMounted(() => {
-  document.addEventListener('click', onDocumentClick);
+  if (!props.managed) {
+    document.addEventListener('click', onDocumentClick);
+  }
   document.addEventListener('keydown', onKeyDown);
+
+  if (uiState.modalId !== null && !uiState.modalClosing) {
+    presentedId = uiState.modalId;
+    performOpen(uiState.modalId, uiState.modalTriggerEl);
+  }
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick);
   document.removeEventListener('keydown', onKeyDown);
-  cancelActiveAnimations();
-  resetDragState();
-  releaseBackgroundInert();
-  document.body.style.overflow = '';
+  cleanupClosedModal(false);
 });
 </script>
 
@@ -525,6 +657,12 @@ onBeforeUnmount(() => {
           >
             &gt; Close [esc]
           </button>
+
+          <div
+            class="doc-card__progress"
+            :style="{ transform: `scaleX(${scrollProgress})` }"
+            aria-hidden="true"
+          />
         </header>
 
         <div
@@ -533,6 +671,7 @@ onBeforeUnmount(() => {
           tabindex="0"
           role="region"
           :aria-label="`${activeEntry.title} documentation details`"
+          @scroll.passive="onBodyScroll"
           @pointerdown="(e) => onCardPointerDown(e, true)"
         >
           <div class="doc-card__hero">
@@ -569,10 +708,10 @@ onBeforeUnmount(() => {
             <p class="doc-card__prose">{{ sec.body }}</p>
           </section>
 
-          <section class="doc-card__section">
+          <section v-if="activeEntry.artifacts.length > 0" class="doc-card__section">
             <h3 class="doc-card__section-title">&gt; Documentation artifacts</h3>
             <div class="doc-card__artifacts">
-              <div
+              <figure
                 v-for="artifact in activeEntry.artifacts"
                 :key="artifact.label"
                 class="doc-artifact"
@@ -582,12 +721,11 @@ onBeforeUnmount(() => {
                   <span class="doc-artifact__status">{{ artifact.status }}</span>
                 </div>
                 <div class="doc-artifact__canvas">
-                  <span class="doc-artifact__frame-tag">[ Placeholder // {{ artifact.kind }} ]</span>
-                  <p class="doc-artifact__caption">{{ artifact.caption }}</p>
+                  <ArtifactVisual :diagram-key="artifact.diagramKey" />
+                  <figcaption class="doc-artifact__caption">{{ artifact.caption }}</figcaption>
                 </div>
-              </div>
+              </figure>
             </div>
-            <p class="doc-card__placeholder-note">// {{ activeEntry.placeholderNote }}</p>
           </section>
         </div>
 
@@ -641,6 +779,7 @@ onBeforeUnmount(() => {
 }
 
 .doc-card__header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -651,6 +790,24 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   touch-action: none;
   cursor: grab;
+}
+
+.doc-card__progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--color-accent-display);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+:global([dir='rtl']) .doc-card__progress {
+  transform-origin: right center;
+}
+
+.doc-card__progress:dir(rtl) {
+  transform-origin: right center;
 }
 
 .doc-card--dragging .doc-card__header {
@@ -865,7 +1022,8 @@ onBeforeUnmount(() => {
 }
 
 .doc-artifact {
-  border: 1px dashed var(--color-border-strong);
+  margin: 0;
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-panel);
   background-color: var(--color-bg-canvas);
   overflow: hidden;
@@ -873,6 +1031,7 @@ onBeforeUnmount(() => {
 
 .doc-artifact__top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -903,44 +1062,21 @@ onBeforeUnmount(() => {
 
 .doc-artifact__canvas {
   position: relative;
-  min-height: 132px;
-  padding: 18px 16px;
+  padding: 12px;
   background-color: var(--color-bg-canvas);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.doc-artifact__frame-tag {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-accent-text);
+  gap: 10px;
 }
 
 .doc-artifact__caption {
-  position: relative;
   margin: 0;
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--color-text-muted);
-  text-align: center;
+  text-align: start;
   text-wrap: pretty;
-}
-
-.doc-card__placeholder-note {
-  margin: 12px 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  color: var(--color-text-muted);
 }
 
 .doc-card__footer {
