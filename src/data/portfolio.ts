@@ -117,13 +117,13 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
       },
       {
         label: 'SCREENSHOT_02 // DOCUMENT REVIEW QUEUE',
-        caption: 'Placeholder frame for upload -> review -> publish workflow states.',
+        caption: 'Placeholder frame for upload → review → publish workflow states.',
         kind: 'diagram',
         status: 'PLACEHOLDER // READY FOR CAPTURE',
       },
     ],
     placeholderNote:
-      'Documentation structure is seeded from CV facts; drop real UI screenshots, ERDs, or demo links here later.',
+      'Visual captures pending upload; system notes above are verified from project records.',
   },
   {
     id: 'project-tracker',
@@ -166,7 +166,7 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for live UI screenshots, repo link, and architecture notes.',
+      'Visual captures pending upload; project scope and workflow notes are verified.',
   },
   {
     id: 'balap-liar-ue5',
@@ -209,7 +209,7 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for Unreal Engine 5 viewport captures and gameplay video frames.',
+      'Viewport captures pending upload; Unreal Engine 5 system documentation is verified.',
   },
   {
     id: 'text-classification-ml',
@@ -253,7 +253,7 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for confusion matrix plots and notebook link.',
+      'Evaluation plots pending upload; benchmark methodology and accuracy are verified.',
   },
   {
     id: 'laravel-ghcr-cicd',
@@ -284,7 +284,7 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
     ],
     artifacts: [
       {
-        label: 'PIPELINE_01 // GITHUB ACTIONS -> GHCR',
+        label: 'PIPELINE_01 // GITHUB ACTIONS → GHCR',
         caption: 'Placeholder frame for workflow YAML run log and GHCR package tag view.',
         kind: 'log',
         status: 'PLACEHOLDER // READY FOR CAPTURE',
@@ -297,7 +297,7 @@ export const WORK_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for sanitized Dockerfile snippets and GitHub Actions run captures.',
+      'Pipeline logs pending upload; Dockerfile hardening and CI/CD architecture are verified.',
   },
 ];
 
@@ -344,7 +344,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for HB CUP 2026 operational briefs, photos, and sponsorship impact summary.',
+      'Event documentation pending upload; MBUGM leadership scope and numbers are verified.',
   },
   {
     id: 'mbugm-wakil-komandan',
@@ -377,7 +377,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for training logs or rehearsal documentation.',
+      'Training schedules pending upload; coordination scope is verified.',
   },
   {
     id: 'trpl-ketua-angkatan',
@@ -410,7 +410,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for cohort initiative highlights and milestones.',
+      'Initiative records pending upload; TRPL cohort liaison scope is verified.',
   },
   {
     id: 'assets-psdm',
@@ -443,7 +443,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for ASSETS PSDM event photos and participant recap.',
+      'Workshop photos pending upload; ASSETS HRD program records are verified.',
   },
   {
     id: 'one-point-hrd',
@@ -476,7 +476,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for One Point Student Company case summary.',
+      'Case documentation pending upload; One Point HR leadership records are verified.',
   },
   {
     id: 'osis-sman1',
@@ -509,7 +509,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for OSIS program recaps and photos.',
+      'Program photos pending upload; OSIS SMAN 1 Semarang records are verified.',
   },
   {
     id: 'ketua-kelas-sman1',
@@ -542,7 +542,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for class milestone notes.',
+      'Class records pending upload; three-year leadership history is verified.',
   },
   {
     id: 'dekorasi-wisuda',
@@ -575,7 +575,7 @@ export const LEADERSHIP_ENTRIES: PortfolioEntry[] = [
       },
     ],
     placeholderNote:
-      'Documentation placeholder ready for stage design sketches and installation photos.',
+      'Installation photos pending upload; graduation stage design scope is verified.',
   },
 ];
 

@@ -18,7 +18,7 @@ interface Props {
 
 const {
   title = `${PROFILE.name} — Software Engineering & Leadership Portfolio`,
-  description = 'Portfolio of Mohammad Avirza Radyatanza: Software Engineering Technology (TRPL) UGM, Ketua Umum MBUGM, Vue.js, Laravel, Docker, and Unreal Engine 5.',
+  description = 'Portfolio of Mohammad Avirza Radyatanza: Software Engineering Technology (TRPL) UGM, Chairman of MBUGM, Vue.js, Laravel, Docker, and Unreal Engine 5.',
 } = Astro.props;
 ---
 
@@ -28,7 +28,7 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#050505" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
@@ -44,6 +44,13 @@ const {
           <a class="floating-nav__link t-nav" href="#work">Work</a>
           <a class="floating-nav__link t-nav" href="#proof">Proof</a>
           <a class="floating-nav__link floating-nav__link--current t-nav" href="#contact">Contact</a>
+          <button
+            type="button"
+            class="nav-motion-btn t-nav"
+            data-motion-toggle
+          >
+            <span aria-hidden="true">‖</span> Pause motion
+          </button>
         </div>
       </nav>
     </div>
@@ -51,6 +58,39 @@ const {
     <main id="main-content">
       <slot />
     </main>
+
+    <slot name="footer" />
+
+    <script>
+      const navShell = document.querySelector<HTMLElement>('.nav-shell');
+      const syncNavClearance = () => {
+        if (!navShell) return;
+        const bottom = Math.ceil(navShell.getBoundingClientRect().bottom + 16);
+        document.documentElement.style.setProperty('--nav-clearance', `${bottom}px`);
+      };
+
+      if (navShell) {
+        syncNavClearance();
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(syncNavClearance).observe(navShell);
+        } else {
+          window.addEventListener('resize', syncNavClearance);
+        }
+      }
+
+      const motionBtn = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+      if (motionBtn) {
+        let paused = false;
+        motionBtn.addEventListener('click', () => {
+          paused = !paused;
+          document.documentElement.setAttribute('data-motion-paused', paused ? 'true' : 'false');
+          motionBtn.innerHTML = paused
+            ? '<span aria-hidden="true">▸</span> Resume motion'
+            : '<span aria-hidden="true">‖</span> Pause motion';
+          window.dispatchEvent(new CustomEvent('avirza:motion-toggle', { detail: { paused } }));
+        });
+      }
+    </script>
   </body>
 </html>
 
@@ -58,12 +98,13 @@ const {
   .skip-link {
     position: fixed;
     top: -100px;
-    left: 16px;
+    inset-inline-start: 16px;
     z-index: 2000;
-    background-color: var(--color-command-fill);
-    color: var(--color-text);
+    background-color: var(--color-accent-solid);
+    color: var(--color-text-on-accent);
     padding: 10px 14px;
     border-radius: var(--radius-chip);
+    -webkit-tap-highlight-color: transparent;
     transition: top 140ms var(--ease-out);
   }
 
@@ -83,7 +124,8 @@ const {
     min-height: 60px;
     margin: 0 auto;
     padding: 10px 20px;
-    background-color: var(--color-panel);
+    background-color: var(--color-bg-raised);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-stage);
     display: flex;
     align-items: center;
@@ -99,14 +141,19 @@ const {
     letter-spacing: 0.14em;
     text-transform: uppercase;
     font-variant-numeric: slashed-zero;
-    color: var(--color-text);
+    color: var(--color-text-primary);
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 4px;
+    -webkit-tap-highlight-color: transparent;
     transition: color 160ms var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .floating-nav__brand:hover {
-      color: var(--color-action-panel);
+      color: var(--color-accent-text);
     }
   }
 
@@ -119,20 +166,23 @@ const {
   }
 
   .floating-nav__link {
-    color: var(--color-text);
-    padding: 12px 10px 10px;
+    color: var(--color-text-primary);
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 10px;
     background: transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
     transition:
       color 160ms var(--ease-out),
       transform 160ms var(--ease-out);
   }
 
   .floating-nav__link--current {
-    padding-bottom: 6px;
-    color: var(--color-text);
-    border-bottom: 2px solid var(--color-action);
+    color: var(--color-text-primary);
+    border-bottom: 2px solid var(--color-accent-display);
     border-radius: 0;
   }
 
@@ -142,29 +192,77 @@ const {
 
   @media (hover: hover) and (pointer: fine) {
     .floating-nav__link:hover {
-      color: var(--color-action-panel);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .nav-motion-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 12px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .nav-motion-btn:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nav-motion-btn:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-text-primary);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .floating-nav__link:active,
+    .nav-motion-btn:not(:disabled):active {
+      transform: none;
+    }
+
+    .nav-motion-btn {
+      display: none;
     }
   }
 
   @media (max-width: 720px) {
     .floating-nav {
       min-height: auto;
-      padding: 12px 14px;
+      padding: 10px 14px;
       flex-direction: column;
       align-items: flex-start;
-      gap: 6px;
+      gap: 4px;
     }
 
     .floating-nav__links {
       width: 100%;
       justify-content: flex-start;
-      gap: 10px;
+      gap: 12px;
     }
 
     .floating-nav__link {
-      padding: 6px 4px;
+      min-height: 40px;
+      padding: 8px 6px;
       letter-spacing: 0.08em;
       font-size: 0.75rem;
+    }
+
+    .nav-motion-btn {
+      min-height: 40px;
+      padding: 6px 10px;
+      letter-spacing: 0.08em;
     }
   }
 </style>

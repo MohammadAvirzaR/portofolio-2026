@@ -5,9 +5,12 @@ import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
 const isOpen = ref(false);
 const activeId = ref<string | null>(null);
 const cardRef = ref<HTMLElement | null>(null);
+const overlayRef = ref<HTMLElement | null>(null);
 const backdropRef = ref<HTMLElement | null>(null);
 const scrollBodyRef = ref<HTMLElement | null>(null);
 const closeBtnRef = ref<HTMLButtonElement | null>(null);
+
+let inertedElements: HTMLElement[] = [];
 
 let sourceEl: HTMLElement | null = null;
 let settledRect: DOMRect | null = null;
@@ -103,6 +106,42 @@ function computePivotTransform(pivotRect: DOMRect, targetRect: DOMRect): string 
   return `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
 }
 
+function applyBackgroundInert(): void {
+  const overlay = overlayRef.value;
+  if (!overlay) return;
+  for (const child of Array.from(document.body.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    if (child === overlay || child.contains(overlay)) continue;
+    if (!child.inert) {
+      child.inert = true;
+      inertedElements.push(child);
+    }
+  }
+}
+
+function releaseBackgroundInert(): void {
+  for (const el of inertedElements) {
+    el.inert = false;
+  }
+  inertedElements = [];
+}
+
+function getFocusableInsideCard(): HTMLElement[] {
+  const card = cardRef.value;
+  if (!card) return [];
+  const selector = [
+    'button:not([disabled])',
+    'a[href]',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(', ');
+  return Array.from(card.querySelectorAll<HTMLElement>(selector)).filter(
+    (el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0
+  );
+}
+
 async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> {
   const entry = ALL_ENTRIES.find((item) => item.id === id);
   if (!entry) return;
@@ -123,6 +162,8 @@ async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
   if (!card || !backdrop) return;
+
+  applyBackgroundInert();
 
   if (scrollBodyRef.value) {
     scrollBodyRef.value.scrollTop = 0;
@@ -231,6 +272,7 @@ function finishClose(): void {
   const focusTarget = sourceEl;
   cancelActiveAnimations();
   resetDragState();
+  releaseBackgroundInert();
   isOpen.value = false;
   isClosing = false;
   activeId.value = null;
@@ -398,6 +440,23 @@ function onDocumentClick(event: MouseEvent): void {
 
 function onKeyDown(event: KeyboardEvent): void {
   if (!isOpen.value) return;
+  if (event.key === 'Tab') {
+    const focusables = getFocusableInsideCard();
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (event.shiftKey) {
+      if (!active || active === first || !cardRef.value?.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (!active || active === last || !cardRef.value?.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
+    return;
+  }
   if (event.key === 'Escape') {
     event.preventDefault();
     closeToPivot();
@@ -418,13 +477,14 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeyDown);
   cancelActiveAnimations();
   resetDragState();
+  releaseBackgroundInert();
   document.body.style.overflow = '';
 });
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="isOpen && activeEntry" class="doc-overlay">
+    <div v-if="isOpen && activeEntry" ref="overlayRef" class="doc-overlay">
       <div
         ref="backdropRef"
         class="doc-backdrop"
@@ -451,7 +511,7 @@ onBeforeUnmount(() => {
           <div class="doc-card__meta">
             <span class="doc-card__code">
               <span class="doc-card__dot" aria-hidden="true" />
-              {{ activeEntry.code }} // {{ activeEntry.category.toUpperCase() }}
+              {{ activeEntry.code }} // {{ activeEntry.category }}
             </span>
             <span class="doc-card__period">{{ activeEntry.period }} · {{ activeEntry.location }}</span>
           </div>
@@ -463,13 +523,16 @@ onBeforeUnmount(() => {
             aria-label="Close documentation card"
             @click="closeToPivot"
           >
-            &gt; CLOSE [ESC]
+            &gt; Close [esc]
           </button>
         </header>
 
         <div
           ref="scrollBodyRef"
           class="doc-card__body"
+          tabindex="0"
+          role="region"
+          :aria-label="`${activeEntry.title} documentation details`"
           @pointerdown="(e) => onCardPointerDown(e, true)"
         >
           <div class="doc-card__hero">
@@ -488,7 +551,7 @@ onBeforeUnmount(() => {
           </div>
 
           <section class="doc-card__section">
-            <h3 class="doc-card__section-title">&gt; VERIFIED IMPACT &amp; DELIVERABLES</h3>
+            <h3 class="doc-card__section-title">&gt; Verified impact &amp; deliverables</h3>
             <ul class="doc-card__list">
               <li v-for="(item, idx) in activeEntry.highlights" :key="idx">
                 <span class="doc-card__bullet" aria-hidden="true">▸</span>
@@ -507,7 +570,7 @@ onBeforeUnmount(() => {
           </section>
 
           <section class="doc-card__section">
-            <h3 class="doc-card__section-title">&gt; DOCUMENTATION ARTIFACTS</h3>
+            <h3 class="doc-card__section-title">&gt; Documentation artifacts</h3>
             <div class="doc-card__artifacts">
               <div
                 v-for="artifact in activeEntry.artifacts"
@@ -519,7 +582,7 @@ onBeforeUnmount(() => {
                   <span class="doc-artifact__status">{{ artifact.status }}</span>
                 </div>
                 <div class="doc-artifact__canvas">
-                  <span class="doc-artifact__frame-tag">[ PLACEHOLDER // {{ artifact.kind }} ]</span>
+                  <span class="doc-artifact__frame-tag">[ Placeholder // {{ artifact.kind }} ]</span>
                   <p class="doc-artifact__caption">{{ artifact.caption }}</p>
                 </div>
               </div>
@@ -530,13 +593,13 @@ onBeforeUnmount(() => {
 
         <footer class="doc-card__footer">
           <button type="button" class="doc-card__nav-btn" @click="switchEntry(prevEntry)">
-            &lt; PREV: {{ prevEntry?.code }}
+            &lt; Prev: {{ prevEntry?.code }}
           </button>
           <span class="doc-card__counter">
             {{ activeIndex + 1 }} / {{ ALL_ENTRIES.length }}
           </span>
           <button type="button" class="doc-card__nav-btn" @click="switchEntry(nextEntry)">
-            NEXT: {{ nextEntry?.code }} &gt;
+            Next: {{ nextEntry?.code }} &gt;
           </button>
         </footer>
       </div>
@@ -558,7 +621,7 @@ onBeforeUnmount(() => {
 .doc-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.82);
+  background: var(--color-bg-overlay);
   backdrop-filter: blur(4px);
 }
 
@@ -569,10 +632,10 @@ onBeforeUnmount(() => {
   max-height: min(84dvh, 780px);
   display: flex;
   flex-direction: column;
-  background-color: var(--color-device);
-  border: 1px solid var(--color-edge-strong);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-stage);
-  color: var(--color-text);
+  color: var(--color-text-primary);
   overflow: hidden;
   transform-origin: center center;
 }
@@ -583,8 +646,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 16px;
   padding: 16px 24px;
-  background-color: var(--color-panel);
-  border-bottom: 1px solid var(--color-edge);
+  background-color: var(--color-bg-raised);
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
   touch-action: none;
   cursor: grab;
@@ -616,14 +679,14 @@ onBeforeUnmount(() => {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-variant-numeric: slashed-zero tabular-nums;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
 }
 
 .doc-card__dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--color-action);
+  background-color: var(--color-accent-display);
 }
 
 .doc-card__period {
@@ -633,12 +696,12 @@ onBeforeUnmount(() => {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-variant-numeric: slashed-zero tabular-nums;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .doc-card__close {
-  background-color: var(--color-command-fill);
-  color: var(--color-text);
+  background-color: var(--color-accent-solid);
+  color: var(--color-text-on-accent);
   border: 0;
   border-radius: var(--radius-chip);
   padding: 10px 14px;
@@ -650,6 +713,7 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
   cursor: pointer;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 160ms var(--ease-out),
     transform 160ms var(--ease-out);
@@ -661,7 +725,7 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .doc-card__close:hover {
-    background-color: var(--color-action);
+    background-color: var(--color-accent-solid-hover);
   }
 }
 
@@ -676,17 +740,17 @@ onBeforeUnmount(() => {
 }
 
 .doc-card__hero {
-  border-bottom: 1px solid var(--color-edge);
+  border-bottom: 1px solid var(--color-border-subtle);
   padding-bottom: 22px;
 }
 
 .doc-card__badge {
   display: inline-block;
   padding: 5px 12px;
-  border-radius: 6px;
-  background-color: var(--color-blue);
-  background-image: linear-gradient(to right, var(--color-blue), var(--color-mint));
-  color: #000000;
+  border-radius: var(--radius-badge);
+  background-color: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent-subtle-border);
+  color: var(--color-accent-subtle-text);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.3;
@@ -705,7 +769,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .doc-card__org {
@@ -714,7 +778,7 @@ onBeforeUnmount(() => {
   font-size: 0.8125rem;
   line-height: 1.45;
   letter-spacing: 0.04em;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
 }
 
 .doc-card__summary {
@@ -722,7 +786,7 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.65;
-  color: var(--color-rail);
+  color: var(--color-text-secondary);
   max-width: 65ch;
   text-wrap: pretty;
 }
@@ -738,14 +802,14 @@ onBeforeUnmount(() => {
 
 .doc-card__tag {
   padding: 5px 10px;
-  border-radius: 6px;
-  background-color: var(--color-panel);
-  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-badge);
+  background-color: var(--color-bg-raised);
+  border: 1px solid var(--color-border-subtle);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.35;
   letter-spacing: 0.04em;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .doc-card__section-title {
@@ -756,7 +820,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .doc-card__list {
@@ -774,13 +838,13 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.6;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   max-width: 65ch;
   text-wrap: pretty;
 }
 
 .doc-card__bullet {
-  color: var(--color-action);
+  color: var(--color-accent-display);
   flex-shrink: 0;
 }
 
@@ -789,7 +853,7 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.65;
-  color: var(--color-rail);
+  color: var(--color-text-secondary);
   max-width: 65ch;
   text-wrap: pretty;
 }
@@ -801,9 +865,9 @@ onBeforeUnmount(() => {
 }
 
 .doc-artifact {
-  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-panel);
-  background-color: var(--color-canvas);
+  background-color: var(--color-bg-canvas);
   overflow: hidden;
 }
 
@@ -813,8 +877,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background-color: var(--color-panel);
-  border-bottom: 1px solid var(--color-edge);
+  background-color: var(--color-bg-raised);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .doc-artifact__label {
@@ -824,7 +888,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .doc-artifact__status {
@@ -833,7 +897,7 @@ onBeforeUnmount(() => {
   line-height: 1.35;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
   white-space: nowrap;
 }
 
@@ -841,7 +905,7 @@ onBeforeUnmount(() => {
   position: relative;
   min-height: 132px;
   padding: 18px 16px;
-  background-color: #08080a;
+  background-color: var(--color-bg-canvas);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -856,7 +920,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
 }
 
 .doc-artifact__caption {
@@ -865,7 +929,7 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.55;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   text-align: center;
   text-wrap: pretty;
 }
@@ -876,7 +940,7 @@ onBeforeUnmount(() => {
   font-size: 0.75rem;
   line-height: 1.5;
   letter-spacing: 0.02em;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .doc-card__footer {
@@ -885,24 +949,26 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 24px;
-  background-color: var(--color-panel);
-  border-top: 1px solid var(--color-edge);
+  background-color: var(--color-bg-raised);
+  border-top: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
 .doc-card__nav-btn {
   background: transparent;
-  border: 1px solid var(--color-edge);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  min-height: 40px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     border-color 160ms var(--ease-out),
     color 160ms var(--ease-out),
@@ -915,8 +981,8 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .doc-card__nav-btn:hover {
-    border-color: var(--color-action);
-    color: var(--color-action-panel);
+    border-color: var(--color-accent-display);
+    color: var(--color-accent-text);
   }
 }
 
@@ -926,7 +992,7 @@ onBeforeUnmount(() => {
   line-height: 1.4;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums slashed-zero;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 640px) {

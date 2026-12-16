@@ -9,7 +9,7 @@ const heroTiles = [
     tag: "LDR_01 · 2026",
     title: "MBUGM",
     sub: "140 HB CUP crew",
-    tone: "warm",
+    tone: "steel",
   },
   {
     id: "elibrary-brida",
@@ -30,7 +30,7 @@ const heroTiles = [
     tag: "WRK_04 · ML",
     title: "Linear SVM",
     sub: "98.31% accuracy",
-    tone: "cool",
+    tone: "chalk",
   },
 ];
 
@@ -87,11 +87,11 @@ const shortWorkLabels: Record<string, string> = {
     <div class="stage-frame hero-stage">
       <div class="hero-stage__left hero-enter">
         <h1 class="t-display">
-          Software Engineer and <span class="pink">Organization</span>
+          Software Engineer and <span class="accent">Organization</span>
         </h1>
 
         <p class="t-label hero-credibility">
-          UGM TRPL &apos;24 · MBUGM chairman 2026
+          UGM TRPL &apos;24 · MBUGM Chairman 2026
         </p>
 
         <div class="terminal-tip">
@@ -109,25 +109,15 @@ const shortWorkLabels: Record<string, string> = {
         </a>
 
         <div class="hero-badges" aria-label="Core context">
-          <div class="compat-badge t-mono-caps">
-            <span class="compat-badge__dot" aria-hidden="true">
-              ▸
-            </span>
-            D4 TRPL · UGM
-          </div>
-          <div class="compat-badge t-mono-caps">
-            <span class="compat-badge__dot" aria-hidden="true">
-              ▸
-            </span>
-            Yogyakarta · ID
-          </div>
+          <span class="meta-badge t-mono-caps">D4 TRPL · UGM</span>
+          <span class="meta-badge t-mono-caps">Yogyakarta · ID</span>
         </div>
       </div>
 
       <div class="hero-stage__right hero-enter-delay">
         <div class="hero-theater">
-          <div class="plate plate--warm" aria-hidden="true"></div>
-          <div class="plate plate--cool" aria-hidden="true"></div>
+          <div class="plate plate--accent" aria-hidden="true"></div>
+          <div class="plate plate--steel" aria-hidden="true"></div>
 
           <div
             class="hero-device"
@@ -177,29 +167,30 @@ const shortWorkLabels: Record<string, string> = {
       <span class="t-annotation rail-hint">&gt; Click role for docs</span>
     </div>
 
-    <div
+    <ul
       class="rail-grid"
-      role="list"
       aria-label="Leadership and organizational roles"
     >
       {LEADERSHIP_ENTRIES.map((role) => {
         const short = shortLeadershipLabels[role.id];
         return (
-          <button
-            type="button"
-            class="rail-cell doc-trigger"
-            data-doc-id={role.id}
-          >
-            <span class="rail-cell__meta">
-              {short?.shortMeta ?? role.period}
-            </span>
-            <strong class="rail-cell__title">
-              {short?.shortTitle ?? role.title}
-            </strong>
-          </button>
+          <li class="rail-grid__item">
+            <button
+              type="button"
+              class="rail-cell doc-trigger"
+              data-doc-id={role.id}
+            >
+              <span class="rail-cell__meta">
+                {short?.shortMeta ?? role.period}
+              </span>
+              <strong class="rail-cell__title">
+                {short?.shortTitle ?? role.title}
+              </strong>
+            </button>
+          </li>
         );
       })}
-    </div>
+    </ul>
   </section>
 
   <!-- 3. ALTERNATING CAPABILITY CHAPTERS -->
@@ -208,7 +199,7 @@ const shortWorkLabels: Record<string, string> = {
     <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Ship real <span class="pink">web</span> systems
+          Ship real <span class="accent">web</span> systems
         </h2>
 
         <div class="terminal-tip">
@@ -260,7 +251,7 @@ const shortWorkLabels: Record<string, string> = {
 
           <button
             type="button"
-            class="floating-chip floating-chip--warm doc-trigger t-card"
+            class="floating-chip floating-chip--chalk doc-trigger t-card"
             data-doc-id="elibrary-brida"
           >
             <strong>6 user roles</strong>
@@ -270,10 +261,34 @@ const shortWorkLabels: Record<string, string> = {
       </div>
     </div>
 
-    <!-- Chapter 2: Game Development Only (Reversed sides) -->
-    <div class="stage-frame feature-stage feature-stage--reversed">
+    <!-- Chapter 2: Game Development Only -->
+    <div class="stage-frame feature-stage">
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Build interactive <span class="accent">game</span> worlds
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 03 / Game Dev</p>
+          <p class="terminal-tip__body">
+            Unreal Engine 5, Blueprint &amp; Unity skills.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="balap-liar-ue5"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open game docs</span>
+        </button>
+      </div>
+
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--left">
+        <div class="collage collage--right">
           <button
             type="button"
             class="collage-panel collage-panel--back doc-trigger"
@@ -302,7 +317,7 @@ const shortWorkLabels: Record<string, string> = {
 
           <button
             type="button"
-            class="floating-chip floating-chip--cool doc-trigger t-card"
+            class="floating-chip floating-chip--steel doc-trigger t-card"
             data-doc-id="balap-liar-ue5"
           >
             <strong>UE5 + Blueprint</strong>
@@ -310,37 +325,13 @@ const shortWorkLabels: Record<string, string> = {
           </button>
         </div>
       </div>
-
-      <div class="feature-half feature-half--text">
-        <h2 class="t-display">
-          Build interactive <span class="pink">game</span> worlds
-        </h2>
-
-        <div class="terminal-tip">
-          <p class="terminal-tip__head">&gt; 03 / Game Dev</p>
-          <p class="terminal-tip__body">
-            Unreal Engine 5, Blueprint &amp; Unity skills.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          class="primary-command t-action doc-trigger"
-          data-doc-id="balap-liar-ue5"
-        >
-          <span class="primary-command__dot" aria-hidden="true">
-            ▸
-          </span>
-          <span>Open game docs</span>
-        </button>
-      </div>
     </div>
 
     <!-- Chapter 3: Machine Learning Only -->
     <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Train accurate <span class="pink">ML</span> classifiers
+          Train accurate <span class="accent">ML</span> classifiers
         </h2>
 
         <div class="terminal-tip">
@@ -392,7 +383,7 @@ const shortWorkLabels: Record<string, string> = {
 
           <button
             type="button"
-            class="floating-chip floating-chip--warm doc-trigger t-card"
+            class="floating-chip floating-chip--chalk doc-trigger t-card"
             data-doc-id="text-classification-ml"
           >
             <strong>98.31% SVM</strong>
@@ -402,10 +393,34 @@ const shortWorkLabels: Record<string, string> = {
       </div>
     </div>
 
-    <!-- Chapter 4: Deployment & CI/CD Only (Reversed sides) -->
-    <div class="stage-frame feature-stage feature-stage--reversed">
+    <!-- Chapter 4: Deployment & CI/CD Only -->
+    <div class="stage-frame feature-stage">
+      <div class="feature-half feature-half--text">
+        <h2 class="t-display">
+          Ship reliable <span class="accent">container</span> deployments
+        </h2>
+
+        <div class="terminal-tip">
+          <p class="terminal-tip__head">&gt; 05 / CI/CD &amp; Docker</p>
+          <p class="terminal-tip__body">
+            Multi-stage Laravel builds published to GHCR.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary-command t-action doc-trigger"
+          data-doc-id="laravel-ghcr-cicd"
+        >
+          <span class="primary-command__dot" aria-hidden="true">
+            ▸
+          </span>
+          <span>Open CI/CD docs</span>
+        </button>
+      </div>
+
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--left">
+        <div class="collage collage--right">
           <button
             type="button"
             class="collage-panel collage-panel--back doc-trigger"
@@ -434,7 +449,7 @@ const shortWorkLabels: Record<string, string> = {
 
           <button
             type="button"
-            class="floating-chip floating-chip--silver doc-trigger t-card"
+            class="floating-chip floating-chip--steel doc-trigger t-card"
             data-doc-id="laravel-ghcr-cicd"
           >
             <strong>Non-root + health</strong>
@@ -442,37 +457,13 @@ const shortWorkLabels: Record<string, string> = {
           </button>
         </div>
       </div>
-
-      <div class="feature-half feature-half--text">
-        <h2 class="t-display">
-          Ship reliable <span class="pink">container</span> deployments
-        </h2>
-
-        <div class="terminal-tip">
-          <p class="terminal-tip__head">&gt; 05 / CI/CD &amp; Docker</p>
-          <p class="terminal-tip__body">
-            Multi-stage Laravel builds published to GHCR.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          class="primary-command t-action doc-trigger"
-          data-doc-id="laravel-ghcr-cicd"
-        >
-          <span class="primary-command__dot" aria-hidden="true">
-            ▸
-          </span>
-          <span>Open CI/CD docs</span>
-        </button>
-      </div>
     </div>
 
     <!-- Chapter 5: Organizational Teams Only -->
     <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Lead cross-division <span class="pink">teams</span>
+          Lead cross-division <span class="accent">teams</span>
         </h2>
 
         <div class="terminal-tip">
@@ -524,7 +515,7 @@ const shortWorkLabels: Record<string, string> = {
 
           <button
             type="button"
-            class="floating-chip floating-chip--cool doc-trigger t-card"
+            class="floating-chip floating-chip--chalk doc-trigger t-card"
             data-doc-id="mbugm-wakil-komandan"
           >
             <strong>80 members</strong>4 MBUGM training sessions led.
@@ -536,41 +527,10 @@ const shortWorkLabels: Record<string, string> = {
 
   <!-- 4. QUANTIFIED PROOF THEATER -->
   <section id="proof" class="proof-section page-wrap">
-    <div class="stage-frame feature-stage feature-stage--proof feature-stage--reversed">
-      <div class="feature-half feature-half--visual">
-        <div class="proof-sculpture">
-          <button
-            type="button"
-            class="proof-card proof-card--warm t-card doc-trigger"
-            data-doc-id="mbugm-ketua-umum"
-          >
-            <strong>140 members</strong>
-            HB CUP 2026 production crew.
-          </button>
-
-          <button
-            type="button"
-            class="proof-card proof-card--silver t-card doc-trigger"
-            data-doc-id="text-classification-ml"
-          >
-            <strong>98.31% accuracy</strong>
-            Linear SVM on 5,572 messages.
-          </button>
-
-          <button
-            type="button"
-            class="proof-card proof-card--cool t-card doc-trigger"
-            data-doc-id="osis-sman1"
-          >
-            <strong>415 students</strong>
-            OSIS programs at SMAN 1 Semarang.
-          </button>
-        </div>
-      </div>
-
+    <div class="stage-frame feature-stage feature-stage--proof">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Lead <span class="pink">140+</span> members to ship
+          Lead <span class="accent">140+</span> members to ship
         </h2>
 
         <div class="terminal-tip">
@@ -591,11 +551,42 @@ const shortWorkLabels: Record<string, string> = {
           <span>Open MBUGM docs</span>
         </button>
       </div>
+
+      <div class="feature-half feature-half--visual">
+        <div class="proof-sculpture">
+          <button
+            type="button"
+            class="proof-card proof-card--steel t-card doc-trigger"
+            data-doc-id="mbugm-ketua-umum"
+          >
+            <strong>140 members</strong>
+            HB CUP 2026 production crew.
+          </button>
+
+          <button
+            type="button"
+            class="proof-card proof-card--chalk t-card doc-trigger"
+            data-doc-id="text-classification-ml"
+          >
+            <strong>98.31% accuracy</strong>
+            Linear SVM on 5,572 messages.
+          </button>
+
+          <button
+            type="button"
+            class="proof-card proof-card--obsidian t-card doc-trigger"
+            data-doc-id="osis-sman1"
+          >
+            <strong>415 students</strong>
+            OSIS programs at SMAN 1 Semarang.
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- 5. CLOSING CHARCOAL DIRECTORY -->
-  <footer id="contact" class="directory-section page-wrap">
+  <!-- 5. CLOSING DIRECTORY -->
+  <footer id="contact" slot="footer" class="directory-section page-wrap">
     <div class="directory-panel">
       <div class="directory-top">
         <h2 class="t-label">Stay connected</h2>
@@ -606,13 +597,13 @@ const shortWorkLabels: Record<string, string> = {
         <div class="directory-col">
           <p class="directory-col__head t-mono-caps">&gt; Contact</p>
           <a class="directory-link" href={`mailto:${PROFILE.email}`}>
-            &gt; {PROFILE.email}
+            &gt; <bdi>{PROFILE.email}</bdi>
           </a>
           <a class="directory-link" href={`mailto:${PROFILE.ugmEmail}`}>
-            &gt; {PROFILE.ugmEmail}
+            &gt; <bdi>{PROFILE.ugmEmail}</bdi>
           </a>
           <a class="directory-link" href="tel:+6281215733320">
-            &gt; {PROFILE.phone}
+            &gt; <bdi>{PROFILE.phone}</bdi>
           </a>
           <p class="directory-text">&gt; {PROFILE.location}</p>
         </div>
@@ -657,10 +648,10 @@ const shortWorkLabels: Record<string, string> = {
             <span>Email me</span>
           </a>
           <div class="stack-badges" aria-label="Core technical skills">
-            <span class="stack-badge t-mono-caps">Vue.js</span>
-            <span class="stack-badge t-mono-caps">Laravel</span>
-            <span class="stack-badge t-mono-caps">Docker</span>
-            <span class="stack-badge t-mono-caps">UE5</span>
+            <span class="meta-badge t-mono-caps">Vue.js</span>
+            <span class="meta-badge t-mono-caps">Laravel</span>
+            <span class="meta-badge t-mono-caps">Docker</span>
+            <span class="meta-badge t-mono-caps">UE5</span>
           </div>
         </div>
 
@@ -728,6 +719,18 @@ const shortWorkLabels: Record<string, string> = {
         { offset: "0 12px", duration: 2500, delay: 260 },
         { offset: "0 12px", duration: 2400, delay: 520 },
       ];
+      const activeSettleAnims: Animation[] = [];
+
+      const isMotionPaused = () =>
+        document.documentElement.getAttribute("data-motion-paused") === "true";
+
+      window.addEventListener("avirza:motion-toggle", (event) => {
+        const paused = Boolean((event as CustomEvent<{ paused: boolean }>).detail?.paused);
+        activeSettleAnims.forEach((anim) => {
+          if (paused) anim.pause();
+          else anim.play();
+        });
+      });
 
       const enableFloat = (item: HTMLElement) => {
         if (item.isConnected) {
@@ -759,7 +762,7 @@ const shortWorkLabels: Record<string, string> = {
               const items = Array.from(stack.children) as HTMLElement[];
               items.forEach((item, index) => {
                 const step = layerSteps[index] ?? layerSteps[2];
-                item.animate(
+                const fadeAnim = item.animate(
                   [{ opacity: 0 }, { opacity: 1 }],
                   {
                     duration: 900,
@@ -780,6 +783,11 @@ const shortWorkLabels: Record<string, string> = {
                     fill: "backwards",
                   },
                 );
+                activeSettleAnims.push(fadeAnim, moveAnim);
+                if (isMotionPaused()) {
+                  fadeAnim.pause();
+                  moveAnim.pause();
+                }
                 moveAnim.finished.then(() => enableFloat(item)).catch(() => {});
               });
             }
@@ -815,31 +823,25 @@ const shortWorkLabels: Record<string, string> = {
 
   .hero-credibility {
     margin-top: 16px;
-    color: var(--color-rail);
+    color: var(--color-text-secondary);
   }
 
   .hero-badges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 15px;
-    margin-top: 20px;
+    gap: 10px;
+    margin-top: 18px;
   }
 
-  .compat-badge {
-    min-height: 45px;
-    padding: 0 16px;
+  .meta-badge {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    background-color: var(--color-device);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-chip);
-    color: var(--color-text);
-  }
-
-  .compat-badge__dot {
-    color: var(--color-action);
+    padding: 4px 10px;
+    background-color: transparent;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-badge);
+    color: var(--color-text-muted);
   }
 
   .hero-stage__right {
@@ -868,20 +870,17 @@ const shortWorkLabels: Record<string, string> = {
     pointer-events: none;
   }
 
-  .plate--warm {
+  .plate--accent {
     top: -22px;
     inset-inline-start: -26px;
-    background: linear-gradient(
-      180deg,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
+    background-color: var(--color-accent-display);
   }
 
-  .plate--cool {
+  .plate--steel {
     bottom: -22px;
     inset-inline-end: -26px;
-    background: linear-gradient(180deg, var(--color-blue), var(--color-mint));
+    background-color: var(--color-bg-steel);
+    border: 1px solid var(--color-border-default);
   }
 
   .hero-device {
@@ -889,8 +888,8 @@ const shortWorkLabels: Record<string, string> = {
     z-index: 2;
     width: 100%;
     min-height: 540px;
-    background-color: var(--color-device);
-    border: 6px solid var(--color-device-rim);
+    background-color: var(--color-bg-surface);
+    border: 6px solid var(--color-border-default);
     border-radius: var(--radius-device);
     padding: 16px;
     display: flex;
@@ -908,8 +907,8 @@ const shortWorkLabels: Record<string, string> = {
     line-height: 1.4;
     letter-spacing: 0.08em;
     font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-muted);
-    border-bottom: 1px solid var(--color-edge);
+    color: var(--color-text-muted);
+    border-bottom: 1px solid var(--color-border-subtle);
     padding-bottom: 10px;
   }
 
@@ -917,7 +916,7 @@ const shortWorkLabels: Record<string, string> = {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: var(--color-text);
+    color: var(--color-text-primary);
     font-weight: 700;
   }
 
@@ -925,7 +924,7 @@ const shortWorkLabels: Record<string, string> = {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: var(--color-action);
+    background-color: var(--color-accent-display);
   }
 
   .hero-device__name {
@@ -935,7 +934,7 @@ const shortWorkLabels: Record<string, string> = {
     line-height: 1.3;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--color-text);
+    color: var(--color-text-primary);
   }
 
   .hero-device__sub {
@@ -943,7 +942,7 @@ const shortWorkLabels: Record<string, string> = {
     font-family: var(--font-sans);
     font-size: 0.75rem;
     line-height: 1.45;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .hero-device__grid {
@@ -958,32 +957,28 @@ const shortWorkLabels: Record<string, string> = {
     flex-direction: column;
     justify-content: space-between;
     padding: 14px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background-color: #141416;
-    color: var(--color-text);
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-raised);
+    color: var(--color-text-primary);
   }
 
-  .device-tile--warm {
-    background-color: var(--color-yellow);
-    background-image: linear-gradient(
-      155deg,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
-    color: #000000;
-    border-color: transparent;
+  .device-tile--steel {
+    background-color: var(--color-bg-steel);
+    border-color: var(--color-border-strong);
+    border-inline-start: 3px solid var(--color-accent-display);
+    color: var(--color-text-primary);
   }
 
-  .device-tile--cool {
-    background-color: var(--color-blue);
-    background-image: linear-gradient(
-      155deg,
-      var(--color-blue),
-      var(--color-mint)
-    );
-    color: #000000;
-    border-color: transparent;
+  .device-tile--steel .device-tile__tag,
+  .device-tile--steel .device-tile__sub {
+    color: var(--color-text-secondary);
+  }
+
+  .device-tile--chalk {
+    background-color: var(--color-bg-chalk);
+    border-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse);
   }
 
   .device-tile__tag {
@@ -994,7 +989,12 @@ const shortWorkLabels: Record<string, string> = {
     letter-spacing: 0.03em;
     text-transform: uppercase;
     font-variant-numeric: slashed-zero tabular-nums;
-    opacity: 0.85;
+    color: var(--color-text-muted);
+  }
+
+  .device-tile--chalk .device-tile__tag,
+  .device-tile--chalk .device-tile__sub {
+    color: var(--color-text-inverse-muted);
   }
 
   .device-tile__title {
@@ -1010,12 +1010,12 @@ const shortWorkLabels: Record<string, string> = {
     font-family: var(--font-sans);
     font-size: 0.75rem;
     line-height: 1.4;
-    opacity: 0.9;
+    color: var(--color-text-muted);
   }
 
   .hero-device__footer {
-    color: var(--color-muted);
-    border-top: 1px solid var(--color-edge);
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border-subtle);
     padding-top: 10px;
     letter-spacing: 0.04em;
   }
@@ -1036,15 +1036,21 @@ const shortWorkLabels: Record<string, string> = {
   }
 
   .rail-hint {
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .rail-grid {
     max-width: var(--container-max);
     margin: 0 auto;
+    padding: 0;
+    list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 14px;
+  }
+
+  .rail-grid__item {
+    display: flex;
   }
 
   .rail-cell {
@@ -1053,10 +1059,11 @@ const shortWorkLabels: Record<string, string> = {
     align-items: flex-start;
     justify-content: center;
     gap: 6px;
+    width: 100%;
     padding: 14px 16px;
     min-height: 82px;
-    background-color: var(--color-device);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-chip);
   }
 
@@ -1067,7 +1074,7 @@ const shortWorkLabels: Record<string, string> = {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-action-panel);
+    color: var(--color-accent-text);
   }
 
   .rail-cell__title {
@@ -1076,7 +1083,7 @@ const shortWorkLabels: Record<string, string> = {
     line-height: 1.25;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--color-rail);
+    color: var(--color-text-secondary);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1092,7 +1099,7 @@ const shortWorkLabels: Record<string, string> = {
     }
 
     .rail-cell:hover .rail-cell__title {
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
   }
 
@@ -1145,8 +1152,8 @@ const shortWorkLabels: Record<string, string> = {
     position: absolute;
     width: min(330px, 84%);
     padding: 18px;
-    background-color: var(--color-device);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-panel);
     display: flex;
     flex-direction: column;
@@ -1177,24 +1184,6 @@ const shortWorkLabels: Record<string, string> = {
     }
   }
 
-  @keyframes float-tilt-left-back {
-    0% {
-      transform: perspective(900px) rotateY(10deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(10deg) translate3d(0, -12px, 0);
-    }
-  }
-
-  @keyframes float-tilt-left-front {
-    0% {
-      transform: perspective(900px) rotateY(8deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(8deg) translate3d(0, -12px, 0);
-    }
-  }
-
   @keyframes float-chip {
     0% {
       transform: translate3d(0, 0, 0);
@@ -1213,22 +1202,9 @@ const shortWorkLabels: Record<string, string> = {
   .collage--right .collage-panel--front {
     top: 104px;
     inset-inline-end: -14px;
-    border-color: rgba(255, 255, 255, 0.34);
+    background-color: var(--color-bg-raised);
+    border-color: var(--color-text-muted);
     transform: perspective(900px) rotateY(-8deg);
-    z-index: 2;
-  }
-
-  .collage--left .collage-panel--back {
-    top: 8px;
-    inset-inline-end: 0;
-    transform: perspective(900px) rotateY(10deg);
-  }
-
-  .collage--left .collage-panel--front {
-    top: 104px;
-    inset-inline-start: -14px;
-    border-color: rgba(255, 255, 255, 0.34);
-    transform: perspective(900px) rotateY(8deg);
     z-index: 2;
   }
 
@@ -1246,7 +1222,7 @@ const shortWorkLabels: Record<string, string> = {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .collage-panel__action {
@@ -1256,7 +1232,7 @@ const shortWorkLabels: Record<string, string> = {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-action-panel);
+    color: var(--color-accent-text);
   }
 
   .collage-panel__title {
@@ -1266,59 +1242,45 @@ const shortWorkLabels: Record<string, string> = {
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--color-text);
+    color: var(--color-text-primary);
   }
 
   .collage-panel p {
     margin: 0;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .floating-chip {
     position: absolute;
     top: 204px;
+    inset-inline-start: 16px;
     width: 260px;
     max-width: 82%;
     padding: 15px 18px;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-chip);
-    color: #000000;
     z-index: 3;
   }
 
-  .collage--right .floating-chip {
-    inset-inline-start: 16px;
+  .floating-chip--steel {
+    background-color: var(--color-bg-steel);
+    border-color: var(--color-border-strong);
+    border-inline-start: 3px solid var(--color-accent-display);
+    color: var(--color-text-secondary);
   }
 
-  .collage--left .floating-chip {
-    inset-inline-end: 16px;
+  .floating-chip--steel strong {
+    color: var(--color-text-primary);
   }
 
-  .floating-chip--warm {
-    background-color: var(--color-yellow);
-    background-image: linear-gradient(
-      to right,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
+  .floating-chip--chalk {
+    background-color: var(--color-bg-chalk);
+    border-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse-muted);
   }
 
-  .floating-chip--cool {
-    background-color: var(--color-blue);
-    background-image: linear-gradient(
-      to right,
-      var(--color-blue),
-      var(--color-mint)
-    );
-  }
-
-  .floating-chip--silver {
-    background-color: var(--color-silver);
-    background-image: linear-gradient(
-      to right,
-      var(--color-silver),
-      var(--color-text)
-    );
+  .floating-chip--chalk strong {
+    color: var(--color-text-inverse);
   }
 
   /* 4. QUANTIFIED PROOF THEATER */
@@ -1336,47 +1298,50 @@ const shortWorkLabels: Record<string, string> = {
     justify-content: center;
     gap: 16px;
     transform: perspective(900px) rotateX(10deg) rotateY(-10deg);
-    margin-inline-start: -24px;
+    margin-inline-end: -14px;
   }
 
   .proof-card {
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-chip);
     padding: 16px 20px;
-    color: #000000;
   }
 
-  .proof-card--warm {
+  .proof-card--steel {
     width: min(276px, 100%);
-    background-color: var(--color-yellow);
-    background-image: linear-gradient(
-      to right,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
+    background-color: var(--color-bg-steel);
+    border-color: var(--color-border-strong);
+    border-inline-start: 3px solid var(--color-accent-display);
+    color: var(--color-text-secondary);
   }
 
-  .proof-card--silver {
+  .proof-card--steel strong {
+    color: var(--color-text-primary);
+  }
+
+  .proof-card--chalk {
     width: min(327px, 100%);
     align-self: center;
-    background-color: var(--color-silver);
-    background-image: linear-gradient(
-      to right,
-      var(--color-silver),
-      var(--color-text)
-    );
+    background-color: var(--color-bg-chalk);
+    border-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse-muted);
     z-index: 2;
   }
 
-  .proof-card--cool {
+  .proof-card--chalk strong {
+    color: var(--color-text-inverse);
+  }
+
+  .proof-card--obsidian {
     width: min(366px, 100%);
     align-self: flex-end;
-    background-color: var(--color-blue);
-    background-image: linear-gradient(
-      to right,
-      var(--color-blue),
-      var(--color-mint)
-    );
+    background-color: var(--color-bg-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+  }
+
+  .proof-card--obsidian strong {
+    color: var(--color-text-primary);
   }
 
   .collage--right .collage-panel--back[data-floating='true'] {
@@ -1387,28 +1352,26 @@ const shortWorkLabels: Record<string, string> = {
     animation: float-tilt-right-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  .collage--left .collage-panel--back[data-floating='true'] {
-    animation: float-tilt-left-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .collage--left .collage-panel--front[data-floating='true'] {
-    animation: float-tilt-left-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
   .floating-chip[data-floating='true'] {
     animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  .proof-card--warm[data-floating='true'] {
+  .proof-card--steel[data-floating='true'] {
     animation: float-chip 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  .proof-card--silver[data-floating='true'] {
+  .proof-card--chalk[data-floating='true'] {
     animation: float-chip 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  .proof-card--cool[data-floating='true'] {
+  .proof-card--obsidian[data-floating='true'] {
     animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  :global(html[data-motion-paused='true']) .collage-panel[data-floating='true'],
+  :global(html[data-motion-paused='true']) .floating-chip[data-floating='true'],
+  :global(html[data-motion-paused='true']) .proof-card[data-floating='true'] {
+    animation-play-state: paused !important;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1434,7 +1397,8 @@ const shortWorkLabels: Record<string, string> = {
   .directory-panel {
     max-width: var(--container-max);
     margin: 0 auto;
-    background-color: var(--color-panel);
+    background-color: var(--color-bg-raised);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-stage);
     padding: 35px 30px;
   }
@@ -1455,7 +1419,7 @@ const shortWorkLabels: Record<string, string> = {
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .directory-columns {
@@ -1473,32 +1437,33 @@ const shortWorkLabels: Record<string, string> = {
 
   .directory-col__head {
     margin: 0 0 4px;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .directory-link,
   .directory-text,
   .directory-btn {
     margin: 0;
-    padding: 4px 0;
+    padding: 6px 0;
     background: transparent;
     border: 0;
     font-family: var(--font-sans);
     font-size: 0.875rem;
     line-height: 1.5;
-    color: var(--color-text);
+    color: var(--color-text-primary);
     text-align: start;
     overflow-wrap: anywhere;
     letter-spacing: 0;
-    transform-origin: left center;
+    transform-origin: inline-start center;
+    -webkit-tap-highlight-color: transparent;
     transition:
       color 160ms var(--ease-out),
-      scale 140ms var(--ease-out);
+      scale 160ms var(--ease-out);
   }
 
   .directory-link:active,
-  .directory-btn:active {
-    scale: 0.98;
+  .directory-btn:not(:disabled):active {
+    scale: 0.97;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1523,14 +1488,14 @@ const shortWorkLabels: Record<string, string> = {
   @media (hover: hover) and (pointer: fine) {
     .directory-link:hover,
     .directory-btn:hover {
-      color: var(--color-action-panel);
+      color: var(--color-accent-text);
     }
   }
 
   .directory-bottom {
     margin-top: 42px;
     padding-top: 24px;
-    border-top: 1px solid var(--color-edge);
+    border-top: 1px solid var(--color-border-subtle);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1549,18 +1514,7 @@ const shortWorkLabels: Record<string, string> = {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-  }
-
-  .stack-badge {
-    display: inline-flex;
-    align-items: center;
-    min-height: 45px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-chip);
-    background-color: var(--color-device);
-    color: var(--color-rail);
+    gap: 8px;
   }
 
   .directory-legal {
@@ -1568,7 +1522,7 @@ const shortWorkLabels: Record<string, string> = {
     font-family: var(--font-sans);
     font-size: 0.8125rem;
     line-height: 1.55;
-    color: var(--color-rail);
+    color: var(--color-text-secondary);
     letter-spacing: 0;
   }
 
@@ -1585,12 +1539,8 @@ const shortWorkLabels: Record<string, string> = {
       margin-top: 90px;
     }
 
-    .feature-stage--reversed {
-      flex-direction: column-reverse;
-    }
-
     .proof-sculpture {
-      margin-inline-start: 0;
+      margin-inline-end: 0;
       transform: none;
     }
 
