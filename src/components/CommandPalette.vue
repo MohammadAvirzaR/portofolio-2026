@@ -252,6 +252,7 @@ function getFocusableInsidePanel(): HTMLElement[] {
 
 function onDocumentKeyDown(event: KeyboardEvent): void {
   if (!uiState.paletteOpen) return;
+  if (event.isComposing) return;
 
   if (event.key === 'Escape') {
     event.preventDefault();
