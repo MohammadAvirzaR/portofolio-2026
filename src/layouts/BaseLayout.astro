@@ -44,12 +44,26 @@ const {
           <a class="floating-nav__link t-nav" href="#work">Work</a>
           <a class="floating-nav__link t-nav" href="#proof">Proof</a>
           <a class="floating-nav__link floating-nav__link--current t-nav" href="#contact">Contact</a>
+        </div>
+        <div class="floating-nav__utility">
           <button
             type="button"
-            class="nav-motion-btn t-nav"
-            data-motion-toggle
+            class="nav-palette-btn t-mono-caps"
+            data-open-palette
+            aria-label="Open quick index (Command or Control plus K)"
+            title="Quick Index (Cmd/Ctrl + K)"
           >
-            <span aria-hidden="true">‖</span> Pause motion
+            <span aria-hidden="true">⌘K</span>
+          </button>
+          <button
+            type="button"
+            class="nav-motion-btn"
+            data-motion-toggle
+            aria-label="Pause ambient card motion"
+            aria-pressed="false"
+            title="Pause ambient card motion"
+          >
+            <span data-motion-glyph aria-hidden="true">‖</span>
           </button>
         </div>
       </nav>
@@ -60,6 +74,8 @@ const {
     </main>
 
     <slot name="footer" />
+
+    <slot name="shell" />
 
     <script>
       const navShell = document.querySelector<HTMLElement>('.nav-shell');
@@ -79,15 +95,39 @@ const {
       }
 
       const motionBtn = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+      const motionGlyph = motionBtn?.querySelector<HTMLElement>('[data-motion-glyph]');
       if (motionBtn) {
-        let paused = false;
+        let paused = document.documentElement.getAttribute('data-motion-paused') === 'true';
+
+        const applyMotionButtonState = (nextPaused: boolean) => {
+          paused = nextPaused;
+          const label = paused ? 'Resume ambient card motion' : 'Pause ambient card motion';
+          motionBtn.setAttribute('aria-label', label);
+          motionBtn.setAttribute('title', label);
+          motionBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+          if (motionGlyph) {
+            motionGlyph.textContent = paused ? '▸' : '‖';
+          } else {
+            motionBtn.textContent = paused ? '▸' : '‖';
+          }
+        };
+
+        applyMotionButtonState(paused);
+
         motionBtn.addEventListener('click', () => {
-          paused = !paused;
-          document.documentElement.setAttribute('data-motion-paused', paused ? 'true' : 'false');
-          motionBtn.innerHTML = paused
-            ? '<span aria-hidden="true">▸</span> Resume motion'
-            : '<span aria-hidden="true">‖</span> Pause motion';
-          window.dispatchEvent(new CustomEvent('avirza:motion-toggle', { detail: { paused } }));
+          const nextPaused = !paused;
+          document.documentElement.setAttribute('data-motion-paused', nextPaused ? 'true' : 'false');
+          applyMotionButtonState(nextPaused);
+          window.dispatchEvent(new CustomEvent('avirza:motion-toggle', { detail: { paused: nextPaused } }));
+        });
+
+        window.addEventListener('avirza:motion-toggle', (event) => {
+          const detail = (event as CustomEvent<{ paused?: boolean }>).detail;
+          const nextPaused =
+            typeof detail?.paused === 'boolean'
+              ? detail.paused
+              : document.documentElement.getAttribute('data-motion-paused') === 'true';
+          applyMotionButtonState(nextPaused);
         });
       }
     </script>
@@ -145,6 +185,7 @@ const {
     white-space: nowrap;
     display: inline-flex;
     align-items: center;
+    margin-inline-end: auto;
     min-height: 40px;
     padding: 6px 4px;
     -webkit-tap-highlight-color: transparent;
@@ -163,6 +204,13 @@ const {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
+  }
+
+  .floating-nav__utility {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .floating-nav__link {
@@ -196,16 +244,17 @@ const {
     }
   }
 
-  .nav-motion-btn {
+  .nav-palette-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
     min-height: 40px;
-    padding: 6px 12px;
+    min-width: 44px;
+    padding: 6px 10px;
     background-color: var(--color-bg-surface);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
     cursor: pointer;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
@@ -215,11 +264,43 @@ const {
       transform 160ms var(--ease-out);
   }
 
+  .nav-motion-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .nav-palette-btn:not(:disabled):active,
   .nav-motion-btn:not(:disabled):active {
     transform: scale(0.97);
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .nav-palette-btn:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-accent-text);
+    }
+
     .nav-motion-btn:hover {
       border-color: var(--color-accent-display);
       color: var(--color-text-primary);
@@ -228,8 +309,14 @@ const {
 
   @media (prefers-reduced-motion: reduce) {
     .floating-nav__link:active,
+    .nav-palette-btn:not(:disabled):active,
     .nav-motion-btn:not(:disabled):active {
       transform: none;
+    }
+
+    .nav-palette-btn {
+      transition-property: border-color, color;
+      transition-duration: 150ms;
     }
 
     .nav-motion-btn {
@@ -239,14 +326,31 @@ const {
 
   @media (max-width: 720px) {
     .floating-nav {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      row-gap: 4px;
+      column-gap: 10px;
       min-height: auto;
-      padding: 10px 14px;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
+      padding: 8px 14px;
+    }
+
+    .floating-nav__brand {
+      grid-column: 1;
+      grid-row: 1;
+      justify-self: start;
+      margin-inline-end: 0;
+    }
+
+    .floating-nav__utility {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
     }
 
     .floating-nav__links {
+      grid-column: 1 / -1;
+      grid-row: 2;
       width: 100%;
       justify-content: flex-start;
       gap: 12px;
@@ -258,11 +362,26 @@ const {
       letter-spacing: 0.08em;
       font-size: 0.75rem;
     }
+  }
 
-    .nav-motion-btn {
-      min-height: 40px;
-      padding: 6px 10px;
-      letter-spacing: 0.08em;
+  @media (max-width: 400px) {
+    .floating-nav {
+      padding: 8px 12px;
+    }
+
+    .floating-nav__brand {
+      font-size: 0.875rem;
+      letter-spacing: 0.1em;
+    }
+
+    .floating-nav__links {
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .floating-nav__link {
+      padding: 8px 4px;
+      letter-spacing: 0.03em;
     }
   }
 </style>

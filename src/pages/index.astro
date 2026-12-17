@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import DocumentationModal from "../components/DocumentationModal.vue";
+import ChapterPreview from "../components/ChapterPreview.astro";
+import PortfolioShell from "../components/PortfolioShell.vue";
 import { LEADERSHIP_ENTRIES, PROFILE, WORK_ENTRIES } from "../data/portfolio";
 
 const heroTiles = [
@@ -108,9 +109,65 @@ const shortWorkLabels: Record<string, string> = {
           <span>Email me</span>
         </a>
 
+        <div class="hero-secondary-actions">
+          <button
+            type="button"
+            class="secondary-command t-action"
+            data-copy-email={PROFILE.email}
+            aria-label={`Copy email address ${PROFILE.email}`}
+          >
+            <span class="copy-icon-stack" aria-hidden="true">
+              <svg
+                class="copy-icon copy-icon--idle"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5.5" />
+              </svg>
+              <svg
+                class="copy-icon copy-icon--done"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
+              </svg>
+            </span>
+            <span class="copy-label-stack">
+              <span class="copy-label copy-label--idle">Copy email</span>
+              <span class="copy-label copy-label--done" aria-hidden="true">Copied</span>
+            </span>
+          </button>
+
+          <a
+            class="secondary-command t-action"
+            href={PROFILE.links.cvHref}
+            download={PROFILE.links.cvFilename}
+          >
+            <span>Download CV</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+
         <div class="hero-badges" aria-label="Core context">
           <span class="meta-badge t-mono-caps">D4 TRPL · UGM</span>
           <span class="meta-badge t-mono-caps">Yogyakarta · ID</span>
+          <button
+            type="button"
+            class="meta-action t-mono-caps"
+            data-open-palette
+            aria-label="Open quick index (Command or Control plus K)"
+          >
+            ⌘K Index
+          </button>
         </div>
       </div>
 
@@ -222,42 +279,7 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="project-tracker"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_02</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Project Tracker</em>
-            <p class="t-panel">Tasks, milestones &amp; team sync.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="elibrary-brida"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_01 · Vue + Laravel</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">eLibrary BRIDA</em>
-            <p class="t-panel">6 user roles, upload &amp; review.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--chalk doc-trigger t-card"
-            data-doc-id="elibrary-brida"
-          >
-            <strong>6 user roles</strong>
-            Search, upload &amp; role access.
-          </button>
-        </div>
+        <ChapterPreview discipline="web" />
       </div>
     </div>
 
@@ -288,42 +310,7 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="balap-liar-ue5"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_03 · Gameplay</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Race AI &amp; Power-Ups</em>
-            <p class="t-panel">Rival pathing, pickups &amp; HUD.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="balap-liar-ue5"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_03 · UE5</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Balap Liar</em>
-            <p class="t-panel">Vehicle controls, physics &amp; chase cam.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--steel doc-trigger t-card"
-            data-doc-id="balap-liar-ue5"
-          >
-            <strong>UE5 + Blueprint</strong>
-            3D racing prototype &amp; HUD.
-          </button>
-        </div>
+        <ChapterPreview discipline="game" />
       </div>
     </div>
 
@@ -354,42 +341,7 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="text-classification-ml"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_04 · Baseline</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Multinomial Naive Bayes</em>
-            <p class="t-panel">Benchmarked on 5,572 Kaggle texts.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="text-classification-ml"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_04 · Linear SVM</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Linear SVM Classifier</em>
-            <p class="t-panel">Highest evaluation accuracy achieved.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--chalk doc-trigger t-card"
-            data-doc-id="text-classification-ml"
-          >
-            <strong>98.31% SVM</strong>
-            5,572 Kaggle text messages.
-          </button>
-        </div>
+        <ChapterPreview discipline="ml" />
       </div>
     </div>
 
@@ -420,42 +372,7 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="laravel-ghcr-cicd"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_05 · GitHub Actions</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Automated GHCR Publish</em>
-            <p class="t-panel">CI workflow builds &amp; pushes images.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="laravel-ghcr-cicd"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_05 · Docker</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Laravel Container</em>
-            <p class="t-panel">Multi-stage build &amp; non-root runtime.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--steel doc-trigger t-card"
-            data-doc-id="laravel-ghcr-cicd"
-          >
-            <strong>Non-root + health</strong>
-            Hardened GHCR container pipeline.
-          </button>
-        </div>
+        <ChapterPreview discipline="cicd" />
       </div>
     </div>
 
@@ -486,41 +403,7 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="trpl-ketua-angkatan"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">LDR_03 · TRPL UGM</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Cohort &amp; HRD Liaison</em>
-            <p class="t-panel">110 TRPL students &amp; ASSETS programs.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="mbugm-ketua-umum"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">LDR_01 · MBUGM 2026</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">HB CUP 2026 &amp; Board</em>
-            <p class="t-panel">8 officers, 5 divisions &amp; 140 crew.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--chalk doc-trigger t-card"
-            data-doc-id="mbugm-wakil-komandan"
-          >
-            <strong>80 members</strong>4 MBUGM training sessions led.
-          </button>
-        </div>
+        <ChapterPreview discipline="teams" />
       </div>
     </div>
   </section>
@@ -596,9 +479,47 @@ const shortWorkLabels: Record<string, string> = {
       <div class="directory-columns">
         <div class="directory-col">
           <p class="directory-col__head t-mono-caps">&gt; Contact</p>
-          <a class="directory-link" href={`mailto:${PROFILE.email}`}>
-            &gt; <bdi>{PROFILE.email}</bdi>
-          </a>
+          <div class="directory-email-row">
+            <a class="directory-link" href={`mailto:${PROFILE.email}`}>
+              &gt; <bdi>{PROFILE.email}</bdi>
+            </a>
+            <button
+              type="button"
+              class="directory-copy-btn t-mono-caps"
+              data-copy-email={PROFILE.email}
+              aria-label={`Copy ${PROFILE.email}`}
+            >
+              <span class="copy-icon-stack" aria-hidden="true">
+                <svg
+                  class="copy-icon copy-icon--idle"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                  <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5.5" />
+                </svg>
+                <svg
+                  class="copy-icon copy-icon--done"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
+                </svg>
+              </span>
+              <span class="copy-label-stack">
+                <span class="copy-label copy-label--idle">Copy</span>
+                <span class="copy-label copy-label--done" aria-hidden="true">Copied</span>
+              </span>
+            </button>
+          </div>
           <a class="directory-link" href={`mailto:${PROFILE.ugmEmail}`}>
             &gt; <bdi>{PROFILE.ugmEmail}</bdi>
           </a>
@@ -606,6 +527,29 @@ const shortWorkLabels: Record<string, string> = {
             &gt; <bdi>{PROFILE.phone}</bdi>
           </a>
           <p class="directory-text">&gt; {PROFILE.location}</p>
+          <a
+            class="directory-link"
+            href={PROFILE.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            &gt; GitHub ↗
+          </a>
+          <a
+            class="directory-link"
+            href={PROFILE.links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            &gt; LinkedIn ↗
+          </a>
+          <a
+            class="directory-link"
+            href={PROFILE.links.cvHref}
+            download={PROFILE.links.cvFilename}
+          >
+            &gt; Download CV ↓
+          </a>
         </div>
 
         <div class="directory-col">
@@ -662,7 +606,7 @@ const shortWorkLabels: Record<string, string> = {
     </div>
   </footer>
 
-  <DocumentationModal client:load />
+  <PortfolioShell client:load slot="shell" />
 
   <script>
     const railGrid = document.querySelector<HTMLElement>(".rail-grid");
@@ -826,6 +770,14 @@ const shortWorkLabels: Record<string, string> = {
     color: var(--color-text-secondary);
   }
 
+  .hero-secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
   .hero-badges {
     display: flex;
     flex-wrap: wrap;
@@ -842,6 +794,34 @@ const shortWorkLabels: Record<string, string> = {
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-badge);
     color: var(--color-text-muted);
+  }
+
+  .meta-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 10px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-badge);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .meta-action:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .meta-action:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-accent-text);
+    }
   }
 
   .hero-stage__right {
@@ -1088,8 +1068,6 @@ const shortWorkLabels: Record<string, string> = {
 
   @media (hover: hover) and (pointer: fine) {
     .device-tile:hover,
-    .collage-panel:hover,
-    .floating-chip:hover,
     .proof-card:hover {
       translate: 0 -3px;
     }
@@ -1135,53 +1113,15 @@ const shortWorkLabels: Record<string, string> = {
 
   .feature-half--visual {
     position: relative;
-    min-height: 340px;
+    min-height: 360px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .collage {
-    position: relative;
-    width: 100%;
-    max-width: 500px;
-    min-height: 320px;
-  }
-
-  .collage-panel {
-    position: absolute;
-    width: min(330px, 84%);
-    padding: 18px;
-    background-color: var(--color-bg-surface);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-panel);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .collage[data-stack-pending='true'] > *,
   .proof-sculpture[data-stack-pending='true'] > * {
     opacity: 0;
     translate: 0 12px;
-  }
-
-  @keyframes float-tilt-right-back {
-    0% {
-      transform: perspective(900px) rotateY(-10deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(-10deg) translate3d(0, -12px, 0);
-    }
-  }
-
-  @keyframes float-tilt-right-front {
-    0% {
-      transform: perspective(900px) rotateY(-8deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(-8deg) translate3d(0, -12px, 0);
-    }
   }
 
   @keyframes float-chip {
@@ -1191,96 +1131,6 @@ const shortWorkLabels: Record<string, string> = {
     100% {
       transform: translate3d(0, -12px, 0);
     }
-  }
-
-  .collage--right .collage-panel--back {
-    top: 8px;
-    inset-inline-start: 0;
-    transform: perspective(900px) rotateY(-10deg);
-  }
-
-  .collage--right .collage-panel--front {
-    top: 104px;
-    inset-inline-end: -14px;
-    background-color: var(--color-bg-raised);
-    border-color: var(--color-text-muted);
-    transform: perspective(900px) rotateY(-8deg);
-    z-index: 2;
-  }
-
-  .collage-panel__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .collage-panel__code {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-text-muted);
-  }
-
-  .collage-panel__action {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-accent-text);
-  }
-
-  .collage-panel__title {
-    font-family: var(--font-display);
-    font-style: normal;
-    font-size: 1.125rem;
-    line-height: 1.2;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--color-text-primary);
-  }
-
-  .collage-panel p {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .floating-chip {
-    position: absolute;
-    top: 204px;
-    inset-inline-start: 16px;
-    width: 260px;
-    max-width: 82%;
-    padding: 15px 18px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-chip);
-    z-index: 3;
-  }
-
-  .floating-chip--steel {
-    background-color: var(--color-bg-steel);
-    border-color: var(--color-border-strong);
-    border-inline-start: 3px solid var(--color-accent-display);
-    color: var(--color-text-secondary);
-  }
-
-  .floating-chip--steel strong {
-    color: var(--color-text-primary);
-  }
-
-  .floating-chip--chalk {
-    background-color: var(--color-bg-chalk);
-    border-color: var(--color-bg-chalk);
-    color: var(--color-text-inverse-muted);
-  }
-
-  .floating-chip--chalk strong {
-    color: var(--color-text-inverse);
   }
 
   /* 4. QUANTIFIED PROOF THEATER */
@@ -1344,18 +1194,6 @@ const shortWorkLabels: Record<string, string> = {
     color: var(--color-text-primary);
   }
 
-  .collage--right .collage-panel--back[data-floating='true'] {
-    animation: float-tilt-right-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .collage--right .collage-panel--front[data-floating='true'] {
-    animation: float-tilt-right-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .floating-chip[data-floating='true'] {
-    animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
   .proof-card--steel[data-floating='true'] {
     animation: float-chip 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
@@ -1368,22 +1206,16 @@ const shortWorkLabels: Record<string, string> = {
     animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  :global(html[data-motion-paused='true']) .collage-panel[data-floating='true'],
-  :global(html[data-motion-paused='true']) .floating-chip[data-floating='true'],
   :global(html[data-motion-paused='true']) .proof-card[data-floating='true'] {
     animation-play-state: paused !important;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .collage .collage-panel[data-floating='true']:hover,
-    .floating-chip[data-floating='true']:hover,
     .proof-card[data-floating='true']:hover {
       animation-play-state: paused;
     }
   }
 
-  .collage .collage-panel[data-floating='true']:focus-visible,
-  .floating-chip[data-floating='true']:focus-visible,
   .proof-card[data-floating='true']:focus-visible {
     animation-play-state: paused;
   }
@@ -1440,6 +1272,43 @@ const shortWorkLabels: Record<string, string> = {
     color: var(--color-text-muted);
   }
 
+  .directory-email-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    width: 100%;
+  }
+
+  .directory-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-badge);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .directory-copy-btn:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .directory-copy-btn:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-accent-text);
+    }
+  }
+
   .directory-link,
   .directory-text,
   .directory-btn {
@@ -1467,19 +1336,22 @@ const shortWorkLabels: Record<string, string> = {
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .meta-action,
+    .directory-copy-btn,
     .directory-link,
     .directory-btn {
-      transition-property: color;
+      transition-property: border-color, color;
       transition-duration: 150ms;
     }
 
+    .meta-action:not(:disabled):active,
+    .directory-copy-btn:not(:disabled):active,
     .directory-link:active,
     .directory-btn:active {
+      transform: none;
       scale: 1;
     }
 
-    .collage-panel,
-    .floating-chip,
     .proof-card {
       animation: none !important;
     }
@@ -1579,29 +1451,9 @@ const shortWorkLabels: Record<string, string> = {
       min-height: auto;
     }
 
-    .collage {
-      min-height: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .collage-panel,
-    .floating-chip {
-      position: static;
-      width: 100%;
-      max-width: 100%;
-      transform: none !important;
-    }
-
     .proof-card {
       width: 100%;
       align-self: stretch;
-    }
-
-    .collage-panel,
-    .floating-chip,
-    .proof-card {
       animation: none !important;
     }
 
