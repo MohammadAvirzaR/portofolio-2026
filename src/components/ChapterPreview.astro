@@ -782,6 +782,7 @@ const ue5Modules = [
   }
 
   .ml-fill--nb {
+    /* Illustrative baseline comparison bar width; no CV percentage published for Naive Bayes */
     width: 66%;
     background-color: var(--color-border-default);
   }
@@ -985,7 +986,8 @@ const ue5Modules = [
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .docker-layer {
+    .docker-layer,
+    .cmd-node {
       flex-wrap: wrap;
     }
   }

@@ -4,6 +4,7 @@ import { PROFILE, type PortfolioEntry } from '../data/portfolio';
 import {
   closePalette,
   openModal,
+  prefersReducedMotion,
   releaseBackgroundInert,
   searchEntries,
   syncBackgroundInert,
@@ -38,18 +39,16 @@ const panelRef = ref<HTMLElement | null>(null);
 const inputRef = ref<HTMLInputElement | null>(null);
 const listboxRef = ref<HTMLElement | null>(null);
 
-const query = ref('');
+const query = computed({
+  get: () => uiState.paletteQuery,
+  set: (value: string) => {
+    uiState.paletteQuery = value;
+  },
+});
 const activeIndex = ref(0);
 const reducedMotionAtOpen = ref(false);
 let lastPointerX = -1;
 let lastPointerY = -1;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 function handleClose(restoreFocus = true): void {
   closePalette(restoreFocus);
@@ -222,6 +221,7 @@ function setActiveIndex(idx: number, scroll = false): void {
 }
 
 function onOptionPointerMove(index: number, event: PointerEvent): void {
+  if (event.pointerType === 'touch') return;
   if (event.clientX === lastPointerX && event.clientY === lastPointerY) return;
   lastPointerX = event.clientX;
   lastPointerY = event.clientY;
@@ -422,7 +422,7 @@ onBeforeUnmount(() => {
             class="cmd-search__input"
             role="combobox"
             aria-autocomplete="list"
-            aria-controls="cmd-results-listbox"
+            :aria-controls="filteredItems.length > 0 ? 'cmd-results-listbox' : undefined"
             :aria-expanded="filteredItems.length > 0 ? 'true' : 'false'"
             :aria-activedescendant="activeItemId"
             placeholder="Search projects, roles, or actions..."

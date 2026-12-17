@@ -4,6 +4,7 @@ import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
 import {
   closeModal,
   openModal,
+  prefersReducedMotion,
   releaseBackgroundInert,
   setModalClosing,
   switchModalEntry,
@@ -68,10 +69,6 @@ const nextEntry = computed<PortfolioEntry | null>(() => {
   const idx = (activeIndex.value + 1) % ALL_ENTRIES.length;
   return ALL_ENTRIES[idx];
 });
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -722,8 +719,8 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="doc-artifact__canvas">
                   <ArtifactVisual :diagram-key="artifact.diagramKey" />
-                  <figcaption class="doc-artifact__caption">{{ artifact.caption }}</figcaption>
                 </div>
+                <figcaption class="doc-artifact__caption">{{ artifact.caption }}</figcaption>
               </figure>
             </div>
           </section>
@@ -1023,6 +1020,8 @@ onBeforeUnmount(() => {
 
 .doc-artifact {
   margin: 0;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-panel);
   background-color: var(--color-bg-canvas);
@@ -1064,13 +1063,14 @@ onBeforeUnmount(() => {
   position: relative;
   padding: 12px;
   background-color: var(--color-bg-canvas);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .doc-artifact__caption {
   margin: 0;
+  padding: 10px 12px 12px;
+  flex: 1 1 auto;
+  background-color: var(--color-bg-surface);
+  border-top: 1px solid var(--color-border-subtle);
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.55;

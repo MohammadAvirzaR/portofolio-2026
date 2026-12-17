@@ -13,6 +13,7 @@ export interface PortfolioUiState {
   modalTriggerEl: HTMLElement | null;
   modalClosing: boolean;
   paletteOpen: boolean;
+  paletteQuery: string;
   paletteTriggerEl: HTMLElement | null;
   toasts: ToastItem[];
   motionPaused: boolean;
@@ -24,10 +25,19 @@ export const uiState = reactive<PortfolioUiState>({
   modalTriggerEl: null,
   modalClosing: false,
   paletteOpen: false,
+  paletteQuery: '',
   paletteTriggerEl: null,
   toasts: [],
   motionPaused: false,
 });
+
+/** Check whether the user environment requests reduced motion. */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 const inertedElements = new Set<HTMLElement>();
 const copyResetTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -67,6 +77,7 @@ export function openPalette(trigger?: HTMLElement | null): void {
       ? document.activeElement
       : null;
   uiState.paletteTriggerEl = trigger ?? activeEl;
+  uiState.paletteQuery = '';
   uiState.paletteOpen = true;
 }
 
@@ -75,6 +86,7 @@ export function closePalette(restoreFocus = true): void {
   const trigger = uiState.paletteTriggerEl;
   uiState.paletteOpen = false;
   uiState.paletteTriggerEl = null;
+  uiState.paletteQuery = '';
   releaseBackgroundInert();
   if (restoreFocus && trigger && trigger.isConnected) {
     trigger.focus({ preventScroll: true });

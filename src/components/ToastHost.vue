@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { dismissToast, uiState } from '../stores/portfolioUi';
+import { dismissToast, prefersReducedMotion, uiState } from '../stores/portfolioUi';
 
 const TOAST_DURATION_MS = 4000;
 const LEAVE_DURATION_MS = 180;
@@ -32,13 +32,6 @@ let dragStartTime = 0;
 let currentDragDy = 0;
 let isDragging = false;
 let isMounted = false;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 function isDocumentHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -192,6 +185,7 @@ function onToastFocusOut(event: FocusEvent, id: number): void {
 }
 
 function onCardPointerDown(event: PointerEvent, id: number): void {
+  if (prefersReducedMotion()) return;
   if (leavingIds.has(id)) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
   if (activePointerId !== null) return;

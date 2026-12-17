@@ -309,8 +309,10 @@ const speedTicks = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
       <!-- Node 1: Input & Physics -->
       <rect class="av-node" x="16" y="18" width="146" height="52" rx="4" />
-      <rect class="av-bp-crimson" x="16" y="18" width="146" height="17" rx="4" />
-      <text class="av-mono av-on-accent" x="24" y="29.5" font-size="7.5" font-weight="700">
+      <rect class="av-bp-crimson" x="17" y="19" width="144" height="16" rx="3" />
+      <rect class="av-bp-crimson" x="17" y="29" width="144" height="6" />
+      <line class="av-bp-accent-line" x1="17" y1="35" x2="161" y2="35" />
+      <text class="av-mono av-accent-soft" x="24" y="30" font-size="7.5" font-weight="700">
         INPUT &amp; PHYSICS
       </text>
       <polygon class="av-dot-chalk" points="148,43 155,47 148,51" />
@@ -319,8 +321,9 @@ const speedTicks = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
       <!-- Node 2: Suspension & Cam -->
       <rect class="av-node-strong" x="196" y="18" width="148" height="52" rx="4" />
-      <rect class="av-bp-steel" x="196" y="18" width="148" height="17" rx="4" />
-      <text class="av-mono av-primary" x="204" y="29.5" font-size="7.5" font-weight="700">
+      <rect class="av-bp-steel" x="197" y="19" width="146" height="16" rx="3" />
+      <rect class="av-bp-steel" x="197" y="29" width="146" height="6" />
+      <text class="av-mono av-primary" x="204" y="30" font-size="7.5" font-weight="700">
         SUSPENSION &amp; CAM
       </text>
       <polygon class="av-dot-chalk" points="202,43 209,47 202,51" />
@@ -329,8 +332,9 @@ const speedTicks = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
       <!-- Node 3: AI Spline Path -->
       <rect class="av-node-strong" x="16" y="94" width="146" height="52" rx="4" />
-      <rect class="av-bp-steel" x="16" y="94" width="146" height="17" rx="4" />
-      <text class="av-mono av-primary" x="24" y="105.5" font-size="7.5" font-weight="700">
+      <rect class="av-bp-steel" x="17" y="95" width="144" height="16" rx="3" />
+      <rect class="av-bp-steel" x="17" y="105" width="144" height="6" />
+      <text class="av-mono av-primary" x="24" y="106" font-size="7.5" font-weight="700">
         AI SPLINE PATH
       </text>
       <text class="av-mono av-secondary" x="24" y="125" font-size="7.5">Rival Spline</text>
@@ -338,8 +342,9 @@ const speedTicks = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
       <!-- Node 4: Power-Up Trigger -->
       <rect class="av-node-red" x="196" y="94" width="148" height="52" rx="4" />
-      <rect class="av-bp-red-subtle" x="196" y="94" width="148" height="17" rx="4" />
-      <text class="av-mono av-accent-soft" x="204" y="105.5" font-size="7.5" font-weight="700">
+      <rect class="av-bp-red-subtle" x="197" y="95" width="146" height="16" rx="3" />
+      <rect class="av-bp-red-subtle" x="197" y="105" width="146" height="6" />
+      <text class="av-mono av-accent-soft" x="204" y="106" font-size="7.5" font-weight="700">
         POWER-UP TRIGGER
       </text>
       <polygon class="av-dot-red" points="202,119 209,123 202,127" />
@@ -633,7 +638,12 @@ const speedTicks = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 }
 
 .av-bp-crimson {
-  fill: var(--color-accent-solid);
+  fill: var(--color-accent-subtle);
+}
+
+.av-bp-accent-line {
+  stroke: var(--color-accent-display);
+  stroke-width: 1;
 }
 
 .av-bp-steel {
@@ -733,10 +743,6 @@ const speedTicks = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 .av-inverse {
   fill: var(--color-text-inverse);
-}
-
-.av-on-accent {
-  fill: var(--color-text-on-accent);
 }
 
 .av-accent-label {
