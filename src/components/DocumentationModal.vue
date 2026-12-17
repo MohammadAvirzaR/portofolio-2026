@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
+import { ALL_ENTRIES, type DocumentationMediaItem, type PortfolioEntry } from '../data/portfolio';
 import {
   closeModal,
+  openLightbox,
   openModal,
   prefersReducedMotion,
   releaseBackgroundInert,
@@ -69,6 +70,46 @@ const nextEntry = computed<PortfolioEntry | null>(() => {
   const idx = (activeIndex.value + 1) % ALL_ENTRIES.length;
   return ALL_ENTRIES[idx];
 });
+
+const visibleMedia = computed<DocumentationMediaItem[]>(() =>
+  activeEntry.value ? (uiState.resolvedMediaByEntryId[activeEntry.value.id] ?? []) : []
+);
+
+const imageMediaItems = computed<DocumentationMediaItem[]>(() =>
+  visibleMedia.value.filter((item) => item.type === 'image')
+);
+
+const externalLinks = computed(() => activeEntry.value?.externalLinks ?? []);
+
+const loadedMediaIds = ref<Record<string, boolean>>({});
+const pendingMediaIds = ref<Record<string, boolean>>({});
+
+function registerMediaImgRef(id: string, el: unknown): void {
+  if (!(el instanceof HTMLImageElement)) return;
+  if (el.complete) {
+    if (pendingMediaIds.value[id]) {
+      pendingMediaIds.value[id] = false;
+    }
+    if (!loadedMediaIds.value[id]) {
+      loadedMediaIds.value[id] = true;
+    }
+  } else if (!loadedMediaIds.value[id] && !pendingMediaIds.value[id]) {
+    pendingMediaIds.value[id] = true;
+  }
+}
+
+function onMediaImageLoad(id: string): void {
+  pendingMediaIds.value[id] = false;
+  loadedMediaIds.value[id] = true;
+}
+
+function openImageInLightbox(item: DocumentationMediaItem, event: MouseEvent): void {
+  const images = imageMediaItems.value;
+  if (images.length === 0) return;
+  const index = images.findIndex((entry) => entry.id === item.id || entry.src === item.src);
+  const trigger = (event.currentTarget as HTMLElement | null) ?? null;
+  openLightbox(images, index >= 0 ? index : 0, trigger);
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -278,6 +319,8 @@ function cleanupClosedModal(restoreFocus: boolean): void {
   presentedId = null;
   wasClosingState = false;
   sourceEl = null;
+  pendingMediaIds.value = {};
+  loadedMediaIds.value = {};
 
   if (typeof document !== 'undefined') {
     document.body.style.overflow = '';
@@ -301,7 +344,7 @@ function cleanupClosedModal(restoreFocus: boolean): void {
 }
 
 async function closeToPivot(): Promise<void> {
-  if (!isOpen.value || uiState.modalClosing) return;
+  if (!isOpen.value || uiState.modalClosing || uiState.lightboxOpen) return;
   setModalClosing(true);
 
   const card = cardRef.value;
@@ -371,6 +414,7 @@ function finishClose(): void {
 
 async function performSwitch(id: string, viaKeyboard: boolean): Promise<void> {
   cancelProgressFrame();
+  pendingMediaIds.value = {};
   const matchingTrigger = findBestTriggerForId(id);
   if (matchingTrigger) {
     sourceEl = matchingTrigger;
@@ -446,13 +490,30 @@ watch(
   }
 );
 
+watch(
+  () => uiState.lightboxOpen,
+  async (open, prevOpen) => {
+    if (prevOpen && !open && isOpen.value) {
+      await nextTick();
+      if (isOpen.value && !uiState.lightboxOpen) {
+        syncBackgroundInert([
+          overlayRef.value,
+          typeof document !== 'undefined'
+            ? document.querySelector<HTMLElement>('[data-toast-host]')
+            : null,
+        ]);
+      }
+    }
+  }
+);
+
 function onCardPointerDown(event: PointerEvent, fromBody = false): void {
   if (!isOpen.value || uiState.modalClosing || prefersReducedMotion()) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
   if (activePointerId !== null) return;
 
   const target = event.target as HTMLElement | null;
-  if (target?.closest('button, a, input, textarea, select')) return;
+  if (target?.closest('button, a, input, textarea, select, video')) return;
 
   if (fromBody && scrollBodyRef.value && scrollBodyRef.value.scrollTop > 0) {
     return;
@@ -564,7 +625,7 @@ function onDocumentClick(event: MouseEvent): void {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (!isOpen.value || uiState.paletteOpen) return;
+  if (!isOpen.value || uiState.paletteOpen || uiState.lightboxOpen) return;
   if (event.key === 'Tab') {
     const focusables = getFocusableInsideCard();
     if (focusables.length === 0) return;
@@ -613,7 +674,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport v-if="isOpen && activeEntry" to="body">
-    <div ref="overlayRef" class="doc-overlay">
+    <div ref="overlayRef" class="doc-overlay" :inert="uiState.lightboxOpen ? true : undefined">
       <div
         ref="backdropRef"
         class="doc-backdrop"
@@ -703,6 +764,89 @@ onBeforeUnmount(() => {
           >
             <h3 class="doc-card__section-title">&gt; {{ sec.heading }}</h3>
             <p class="doc-card__prose">{{ sec.body }}</p>
+          </section>
+
+          <section v-if="externalLinks.length > 0" class="doc-card__section doc-links-section">
+            <h3 class="doc-card__section-title">&gt; Verified links</h3>
+            <div class="doc-links-list">
+              <a
+                v-for="link in externalLinks"
+                :key="link.href"
+                :href="link.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="doc-link-pill"
+              >
+                <span class="doc-link-pill__kind">{{ link.kind }}</span>
+                <span>{{ link.label }}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </section>
+
+          <section v-if="visibleMedia.length > 0" class="doc-card__section doc-media-section">
+            <h3 class="doc-card__section-title">&gt; Live &amp; field media</h3>
+            <div class="doc-media-grid">
+              <figure
+                v-for="item in visibleMedia"
+                :key="item.id"
+                class="doc-media-card"
+              >
+                <button
+                  v-if="item.type === 'image'"
+                  type="button"
+                  class="doc-media-card__trigger"
+                  :aria-label="`Open ${item.title} in full resolution viewer`"
+                  @click="openImageInLightbox(item, $event)"
+                >
+                  <span
+                    class="doc-media-frame"
+                    :style="{ aspectRatio: `${item.width} / ${item.height}` }"
+                  >
+                    <img
+                      :ref="(el) => registerMediaImgRef(item.id, el)"
+                      :src="item.src"
+                      :alt="item.alt"
+                      :width="item.width"
+                      :height="item.height"
+                      loading="lazy"
+                      decoding="async"
+                      class="doc-media-card__img"
+                      :class="{ 'doc-media-card__img--pending': Boolean(pendingMediaIds[item.id]) }"
+                      @load="onMediaImageLoad(item.id)"
+                      @error="onMediaImageLoad(item.id)"
+                    />
+                  </span>
+                  <span class="doc-media-card__expand" aria-hidden="true">
+                    Expand
+                  </span>
+                </button>
+
+                <div
+                  v-else
+                  class="doc-media-frame doc-media-frame--video"
+                  :style="{ aspectRatio: `${item.width} / ${item.height}` }"
+                >
+                  <video
+                    class="doc-media-card__video"
+                    :src="item.src"
+                    :poster="item.posterSrc"
+                    :width="item.width"
+                    :height="item.height"
+                    :aria-label="item.alt"
+                    controls
+                    muted
+                    playsinline
+                    preload="metadata"
+                  />
+                </div>
+
+                <figcaption class="doc-media-card__caption">
+                  <span class="doc-media-card__title">{{ item.title }}</span>
+                  <span class="doc-media-card__desc">{{ item.caption }}</span>
+                </figcaption>
+              </figure>
+            </div>
           </section>
 
           <section v-if="activeEntry.artifacts.length > 0" class="doc-card__section">
@@ -1012,6 +1156,184 @@ onBeforeUnmount(() => {
   text-wrap: pretty;
 }
 
+.doc-links-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.doc-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  background-color: var(--color-bg-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.doc-link-pill__kind {
+  color: var(--color-accent-text);
+}
+
+.doc-link-pill:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doc-link-pill:hover {
+    border-color: var(--color-accent-display);
+    color: var(--color-accent-text);
+  }
+}
+
+.doc-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.doc-media-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-bg-canvas);
+  overflow: hidden;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.doc-media-card__trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-canvas);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.doc-media-frame {
+  display: block;
+  width: 100%;
+  background-color: var(--color-bg-canvas);
+  overflow: hidden;
+}
+
+.doc-media-frame--video {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.doc-media-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.doc-media-card__img--pending {
+  opacity: 0;
+  transform: scale(0.985);
+}
+
+.doc-media-card__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: var(--color-bg-canvas);
+}
+
+.doc-media-card__expand {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-badge);
+  background-color: var(--color-bg-raised);
+  border: 1px solid var(--color-border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  pointer-events: none;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doc-media-card__expand {
+    opacity: 0.88;
+  }
+
+  .doc-media-card:has(.doc-media-card__trigger:hover) {
+    border-color: var(--color-accent-display);
+  }
+
+  .doc-media-card__trigger:hover .doc-media-card__expand,
+  .doc-media-card__trigger:focus-visible .doc-media-card__expand {
+    opacity: 1;
+    border-color: var(--color-accent-display);
+    color: var(--color-accent-text);
+  }
+}
+
+.doc-media-card__caption {
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background-color: var(--color-bg-surface);
+  text-align: start;
+}
+
+.doc-media-card__title {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.doc-media-card__desc {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
 .doc-card__artifacts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1162,13 +1484,25 @@ onBeforeUnmount(() => {
   }
 
   .doc-card__close,
-  .doc-card__nav-btn {
+  .doc-card__nav-btn,
+  .doc-link-pill {
     transition-property: background-color, border-color, color;
     transition-duration: 150ms;
   }
 
   .doc-card__close:not(:disabled):active,
-  .doc-card__nav-btn:not(:disabled):active {
+  .doc-card__nav-btn:not(:disabled):active,
+  .doc-link-pill:not(:disabled):active {
+    transform: none;
+  }
+
+  .doc-media-card__img {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+
+  .doc-media-card__img--pending {
+    opacity: 0;
     transform: none;
   }
 }

@@ -1,20 +1,48 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
-import { PROFILE } from '../data/portfolio';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
+import {
+  PROFILE,
+  type DocumentationMediaItem,
+  type HeroPortraitResolved,
+} from '../data/portfolio';
 import {
   closePalette,
+  openLightbox,
   openModal,
   openPalette,
+  setResolvedMedia,
   triggerCopyEmail,
   uiState,
 } from '../stores/portfolioUi';
 import CommandPalette from './CommandPalette.vue';
 import DocumentationModal from './DocumentationModal.vue';
+import MediaLightbox from './MediaLightbox.vue';
 import ToastHost from './ToastHost.vue';
 
 defineOptions({
   inheritAttrs: false,
 });
+
+const props = withDefaults(
+  defineProps<{
+    availableMediaByEntry?: Record<string, DocumentationMediaItem[]>;
+    heroPortrait?: HeroPortraitResolved | null;
+  }>(),
+  {
+    availableMediaByEntry: () => ({}),
+    heroPortrait: null,
+  }
+);
+
+setResolvedMedia(props.availableMediaByEntry ?? {});
+
+watch(
+  () => props.availableMediaByEntry,
+  (nextMap) => {
+    setResolvedMedia(nextMap ?? {});
+  },
+  { deep: true }
+);
 
 function onDocumentClick(event: MouseEvent): void {
   const target = event.target as HTMLElement | null;
@@ -27,6 +55,26 @@ function onDocumentClick(event: MouseEvent): void {
       event.preventDefault();
       openModal(docId, docTrigger);
     }
+    return;
+  }
+
+  const heroTrigger = target.closest<HTMLElement>('[data-lightbox-hero]');
+  if (heroTrigger) {
+    if (!props.heroPortrait) return;
+    if (uiState.paletteOpen || uiState.modalId !== null || uiState.modalClosing) return;
+    event.preventDefault();
+    const portrait = props.heroPortrait;
+    const heroItem: DocumentationMediaItem = {
+      id: 'hero-portrait',
+      type: 'image',
+      src: portrait.src,
+      alt: portrait.alt,
+      title: PROFILE.name,
+      caption: portrait.caption,
+      width: portrait.width,
+      height: portrait.height,
+    };
+    openLightbox([heroItem], 0, heroTrigger);
     return;
   }
 
@@ -46,7 +94,12 @@ function onDocumentClick(event: MouseEvent): void {
       closePalette(true);
       return;
     }
-    if (uiState.modalId === null && !uiState.modalClosing) {
+    if (
+      uiState.modalId === null &&
+      !uiState.modalClosing &&
+      !uiState.lightboxOpen &&
+      !uiState.lightboxClosing
+    ) {
       openPalette(paletteTrigger);
     }
   }
@@ -60,7 +113,12 @@ function onDocumentKeyDown(event: KeyboardEvent): void {
       closePalette(true);
       return;
     }
-    if (uiState.modalId !== null || uiState.modalClosing) {
+    if (
+      uiState.modalId !== null ||
+      uiState.modalClosing ||
+      uiState.lightboxOpen ||
+      uiState.lightboxClosing
+    ) {
       return;
     }
     event.preventDefault();
@@ -85,6 +143,7 @@ function onMotionToggle(event: Event): void {
 }
 
 onMounted(() => {
+  setResolvedMedia(props.availableMediaByEntry ?? {});
   if (typeof document !== 'undefined') {
     const attr = document.documentElement.getAttribute('data-motion-paused');
     if (attr === 'true') {
@@ -105,6 +164,7 @@ onBeforeUnmount(() => {
 
 <template>
   <DocumentationModal :managed="true" />
+  <MediaLightbox />
   <CommandPalette />
   <ToastHost />
 </template>
