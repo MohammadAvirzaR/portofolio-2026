@@ -775,6 +775,7 @@ const shortWorkLabels: Record<string, string> = {
         let roleIdx = 0;
         let rotateTimer: number | null = null;
         let swapTimer: number | null = null;
+        let rafId: number | null = null;
 
         const isPausedOrReduced = () =>
           reducedMotionQuery.matches ||
@@ -789,6 +790,10 @@ const shortWorkLabels: Record<string, string> = {
             window.clearTimeout(swapTimer);
             swapTimer = null;
           }
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
           roleTextEl.removeAttribute("data-state");
         };
 
@@ -798,7 +803,7 @@ const shortWorkLabels: Record<string, string> = {
           if (swapTimer !== null) window.clearTimeout(swapTimer);
           swapTimer = window.setTimeout(() => {
             swapTimer = null;
-            if (isPausedOrReduced()) {
+            if (isPausedOrReduced() || document.hidden) {
               roleTextEl.removeAttribute("data-state");
               return;
             }
@@ -806,7 +811,11 @@ const shortWorkLabels: Record<string, string> = {
             roleTextEl.textContent = roles[roleIdx];
             roleTextEl.setAttribute("data-state", "entering");
             void roleTextEl.offsetWidth;
-            requestAnimationFrame(() => {
+            if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+            }
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
               roleTextEl.removeAttribute("data-state");
             });
           }, 200);
@@ -814,12 +823,13 @@ const shortWorkLabels: Record<string, string> = {
 
         const syncRotationLoop = () => {
           clearRoleTimers();
-          if (isPausedOrReduced()) return;
+          if (isPausedOrReduced() || document.hidden) return;
           rotateTimer = window.setInterval(stepRole, 2800);
         };
 
         syncRotationLoop();
         window.addEventListener("avirza:motion-toggle", syncRotationLoop);
+        document.addEventListener("visibilitychange", syncRotationLoop);
         if (typeof reducedMotionQuery.addEventListener === "function") {
           reducedMotionQuery.addEventListener("change", syncRotationLoop);
         }
@@ -870,7 +880,9 @@ const shortWorkLabels: Record<string, string> = {
         warmLeaveTimer = window.setTimeout(() => {
           warmLeaveTimer = null;
           stackGrid.removeAttribute("data-stack-warm");
-          setActiveReadout(defaultReadout, null);
+          if (!stackGrid.contains(document.activeElement)) {
+            setActiveReadout(defaultReadout, null);
+          }
         }, 450);
       };
 
@@ -1863,6 +1875,10 @@ const shortWorkLabels: Record<string, string> = {
     .directory-btn:active {
       transform: none;
       scale: 1;
+    }
+
+    .hero-mode-indicator {
+      transition: none;
     }
 
     .hero-device__panel {

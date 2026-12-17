@@ -338,7 +338,7 @@ button {
 /* Hero rotating role headline */
 .hero-title {
   text-wrap: normal;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
 }
 
 .hero-title__lead {
