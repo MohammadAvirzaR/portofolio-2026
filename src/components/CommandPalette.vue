@@ -369,9 +369,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport v-if="uiState.paletteOpen" to="body">
     <div
-      v-if="uiState.paletteOpen"
       ref="overlayRef"
       class="cmd-overlay"
       data-palette-overlay

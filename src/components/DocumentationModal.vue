@@ -615,8 +615,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="isOpen && activeEntry" ref="overlayRef" class="doc-overlay">
+  <Teleport v-if="isOpen && activeEntry" to="body">
+    <div ref="overlayRef" class="doc-overlay">
       <div
         ref="backdropRef"
         class="doc-backdrop"

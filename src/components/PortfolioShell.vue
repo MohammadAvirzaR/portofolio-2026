@@ -12,6 +12,10 @@ import CommandPalette from './CommandPalette.vue';
 import DocumentationModal from './DocumentationModal.vue';
 import ToastHost from './ToastHost.vue';
 
+defineOptions({
+  inheritAttrs: false,
+});
+
 function onDocumentClick(event: MouseEvent): void {
   const target = event.target as HTMLElement | null;
   if (!target) return;
