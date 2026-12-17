@@ -2,7 +2,23 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ChapterPreview from "../components/ChapterPreview.astro";
 import PortfolioShell from "../components/PortfolioShell.vue";
-import { LEADERSHIP_ENTRIES, PROFILE, WORK_ENTRIES } from "../data/portfolio";
+import {
+  ALL_ENTRIES,
+  HERO_ROLES,
+  LEADERSHIP_ENTRIES,
+  PROFILE,
+  WORK_ENTRIES,
+} from "../data/portfolio";
+import { STACK_TOOLS } from "../data/stackIcons";
+import {
+  buildPortfolioMediaMap,
+  scanPublicMediaDirectory,
+} from "../utils/mediaAvailability";
+
+const { heroPortrait, mediaByEntryId } = buildPortfolioMediaMap(
+  ALL_ENTRIES,
+  scanPublicMediaDirectory(),
+);
 
 const heroTiles = [
   {
@@ -87,24 +103,66 @@ const shortWorkLabels: Record<string, string> = {
   <section id="top" class="hero-section page-wrap">
     <div class="stage-frame hero-stage">
       <div class="hero-stage__left hero-enter">
-        <h1 class="t-display">
-          Software Engineer and <span class="accent">Organization</span>
+        <h1 class="t-display hero-title">
+          <span class="hero-title__lead">Software Engineer and</span>
+          <span
+            class="hero-role-rotator accent"
+            data-hero-roles={JSON.stringify(HERO_ROLES)}
+          >
+            <span class="hero-role-text" data-hero-role-text>{HERO_ROLES[0]}</span>
+          </span>
         </h1>
 
         <p class="t-label hero-credibility">
           UGM TRPL &apos;24 · MBUGM Chairman 2026
         </p>
 
-        <div class="terminal-tip">
-          <p class="terminal-tip__head">&gt; 01 / Stack</p>
-          <p class="terminal-tip__body">
-            Vue.js, Laravel, Docker &amp; UE5. Click any card for docs.
-          </p>
+        <div class="terminal-tip terminal-tip--stack">
+          <div class="terminal-tip__head-row">
+            <p class="terminal-tip__head">&gt; 01 / Stack</p>
+            <span class="stack-active-label" data-stack-active>16 tools</span>
+          </div>
+          <div
+            class="stack-icon-grid"
+            data-stack-grid
+            role="group"
+            aria-label="Technical stack and tools"
+          >
+            {STACK_TOOLS.map((tool) => (
+              <button
+                type="button"
+                class="stack-icon-btn"
+                aria-label={tool.name}
+                data-stack-name={tool.name}
+              >
+                <svg
+                  viewBox={tool.viewBox}
+                  fill="currentColor"
+                  fill-rule={tool.fillRule ?? "nonzero"}
+                  aria-hidden="true"
+                >
+                  {tool.paths.map((d) => (
+                    <path d={d} />
+                  ))}
+                </svg>
+                <span class="stack-tooltip" aria-hidden="true">{tool.name}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <a class="primary-command t-action" href={`mailto:${PROFILE.email}`}>
           <span class="primary-command__dot" aria-hidden="true">
-            ↓
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M8 3.25V12.25M8 12.25L4.5 8.75M8 12.25L11.5 8.75" />
+            </svg>
           </span>
           <span>Email me</span>
         </a>
@@ -180,36 +238,125 @@ const shortWorkLabels: Record<string, string> = {
             class="hero-device"
             role="region"
             aria-label="Interactive Avirza terminal deck"
+            data-hero-mode="deck"
           >
             <div class="hero-device__bar">
               <span class="hero-device__status">
                 <span class="hero-device__led" aria-hidden="true"></span>
                 AVIRZA_OS
               </span>
-              <span class="hero-device__loc">2026</span>
-            </div>
-
-            <div class="hero-device__intro">
-              <p class="hero-device__name">{PROFILE.name}</p>
-              <p class="hero-device__sub">Select a module to expand docs.</p>
-            </div>
-
-            <div class="hero-device__grid">
-              {heroTiles.map((tile) => (
-                <button
-                  type="button"
-                  class={`device-tile device-tile--${tile.tone} doc-trigger`}
-                  data-doc-id={tile.id}
+              {heroPortrait ? (
+                <div
+                  class="hero-mode-switch"
+                  role="group"
+                  aria-label="Hero card view mode"
                 >
-                  <span class="device-tile__tag">{tile.tag}</span>
-                  <strong class="device-tile__title">{tile.title}</strong>
-                  <span class="device-tile__sub">{tile.sub}</span>
-                </button>
-              ))}
+                  <button
+                    type="button"
+                    class="hero-mode-tab"
+                    data-hero-mode-tab="deck"
+                    aria-pressed="true"
+                  >
+                    Deck
+                  </button>
+                  <button
+                    type="button"
+                    class="hero-mode-tab"
+                    data-hero-mode-tab="photo"
+                    aria-pressed="false"
+                  >
+                    Photo
+                  </button>
+                  <span class="hero-mode-indicator" aria-hidden="true"></span>
+                </div>
+              ) : (
+                <span class="hero-device__loc">2026</span>
+              )}
+            </div>
+
+            <div class="hero-device__stage">
+              <div
+                class="hero-device__panel hero-device__panel--deck"
+                data-hero-panel="deck"
+              >
+                <div class="hero-device__intro">
+                  {heroPortrait ? (
+                    <button
+                      type="button"
+                      class="hero-portrait-thumb"
+                      data-lightbox-hero
+                      aria-label={`Open full resolution portrait of ${PROFILE.name}`}
+                    >
+                      <img
+                        src={heroPortrait.src}
+                        alt={heroPortrait.alt}
+                        width={heroPortrait.width}
+                        height={heroPortrait.height}
+                        loading="eager"
+                        decoding="async"
+                      />
+                    </button>
+                  ) : (
+                    <span class="hero-device__monogram" aria-hidden="true">MA</span>
+                  )}
+                  <div class="hero-device__identity">
+                    <p class="hero-device__name">{PROFILE.name}</p>
+                    <p class="hero-device__sub">Select a module to expand docs.</p>
+                  </div>
+                </div>
+
+                <div class="hero-device__grid">
+                  {heroTiles.map((tile) => (
+                    <button
+                      type="button"
+                      class={`device-tile device-tile--${tile.tone} doc-trigger`}
+                      data-doc-id={tile.id}
+                    >
+                      <span class="device-tile__tag">{tile.tag}</span>
+                      <strong class="device-tile__title">{tile.title}</strong>
+                      <span class="device-tile__sub">{tile.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {heroPortrait && (
+                <div
+                  class="hero-device__panel hero-device__panel--photo"
+                  data-hero-panel="photo"
+                  aria-hidden="true"
+                  inert={true}
+                >
+                  <div class="hero-photo-frame">
+                    <img
+                      class="hero-photo-frame__img"
+                      src={heroPortrait.src}
+                      alt={heroPortrait.alt}
+                      width={heroPortrait.width}
+                      height={heroPortrait.height}
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </div>
+                  <div class="hero-photo-meta">
+                    <p class="hero-photo-caption">{heroPortrait.caption}</p>
+                    <button
+                      type="button"
+                      class="secondary-command hero-photo-expand t-mono-caps"
+                      data-lightbox-hero
+                    >
+                      <span>Fullscreen</span>
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div class="hero-device__footer t-annotation">
-              &gt; Click any card to open docs
+              {heroPortrait
+                ? "> Switch Deck / Photo or click card for docs"
+                : "> Click any card to open docs"}
             </div>
           </div>
         </div>
@@ -272,14 +419,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="elibrary-brida"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open web docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <ChapterPreview discipline="web" />
+        <ChapterPreview discipline="web" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
@@ -303,14 +452,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="balap-liar-ue5"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open game docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <ChapterPreview discipline="game" />
+        <ChapterPreview discipline="game" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
@@ -334,14 +485,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="text-classification-ml"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open ML docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <ChapterPreview discipline="ml" />
+        <ChapterPreview discipline="ml" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
@@ -365,14 +518,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="laravel-ghcr-cicd"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open CI/CD docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <ChapterPreview discipline="cicd" />
+        <ChapterPreview discipline="cicd" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
@@ -396,14 +551,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="mbugm-ketua-umum"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open team docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <ChapterPreview discipline="teams" />
+        <ChapterPreview discipline="teams" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
   </section>
@@ -429,7 +586,9 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="mbugm-ketua-umum"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open MBUGM docs</span>
         </button>
@@ -584,21 +743,6 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="directory-bottom">
-        <div class="directory-actions">
-          <a class="primary-command t-action" href={`mailto:${PROFILE.email}`}>
-            <span class="primary-command__dot" aria-hidden="true">
-              ↓
-            </span>
-            <span>Email me</span>
-          </a>
-          <div class="stack-badges" aria-label="Core technical skills">
-            <span class="meta-badge t-mono-caps">Vue.js</span>
-            <span class="meta-badge t-mono-caps">Laravel</span>
-            <span class="meta-badge t-mono-caps">Docker</span>
-            <span class="meta-badge t-mono-caps">UE5</span>
-          </div>
-        </div>
-
         <p class="directory-legal">
           {PROFILE.languages} · © 2026 {PROFILE.name}
         </p>
@@ -606,9 +750,188 @@ const shortWorkLabels: Record<string, string> = {
     </div>
   </footer>
 
-  <PortfolioShell client:load slot="shell" />
+  <PortfolioShell client:load slot="shell"
+    availableMediaByEntry={mediaByEntryId}
+    heroPortrait={heroPortrait}
+  />
 
   <script>
+    const roleRotator = document.querySelector<HTMLElement>("[data-hero-roles]");
+    const roleTextEl = roleRotator?.querySelector<HTMLElement>("[data-hero-role-text]");
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (roleRotator && roleTextEl) {
+      let roles: string[] = [];
+      try {
+        const parsed = JSON.parse(roleRotator.getAttribute("data-hero-roles") || "[]");
+        if (Array.isArray(parsed) && parsed.length > 1) {
+          roles = parsed.filter((item): item is string => typeof item === "string" && item.length > 0);
+        }
+      } catch {
+        roles = [];
+      }
+
+      if (roles.length > 1) {
+        let roleIdx = 0;
+        let rotateTimer: number | null = null;
+        let swapTimer: number | null = null;
+
+        const isPausedOrReduced = () =>
+          reducedMotionQuery.matches ||
+          document.documentElement.getAttribute("data-motion-paused") === "true";
+
+        const clearRoleTimers = () => {
+          if (rotateTimer !== null) {
+            window.clearInterval(rotateTimer);
+            rotateTimer = null;
+          }
+          if (swapTimer !== null) {
+            window.clearTimeout(swapTimer);
+            swapTimer = null;
+          }
+          roleTextEl.removeAttribute("data-state");
+        };
+
+        const stepRole = () => {
+          if (isPausedOrReduced() || document.hidden) return;
+          roleTextEl.setAttribute("data-state", "leaving");
+          if (swapTimer !== null) window.clearTimeout(swapTimer);
+          swapTimer = window.setTimeout(() => {
+            swapTimer = null;
+            if (isPausedOrReduced()) {
+              roleTextEl.removeAttribute("data-state");
+              return;
+            }
+            roleIdx = (roleIdx + 1) % roles.length;
+            roleTextEl.textContent = roles[roleIdx];
+            roleTextEl.setAttribute("data-state", "entering");
+            void roleTextEl.offsetWidth;
+            requestAnimationFrame(() => {
+              roleTextEl.removeAttribute("data-state");
+            });
+          }, 200);
+        };
+
+        const syncRotationLoop = () => {
+          clearRoleTimers();
+          if (isPausedOrReduced()) return;
+          rotateTimer = window.setInterval(stepRole, 2800);
+        };
+
+        syncRotationLoop();
+        window.addEventListener("avirza:motion-toggle", syncRotationLoop);
+        if (typeof reducedMotionQuery.addEventListener === "function") {
+          reducedMotionQuery.addEventListener("change", syncRotationLoop);
+        }
+      }
+    }
+
+    const stackGrid = document.querySelector<HTMLElement>("[data-stack-grid]");
+    const stackReadout = document.querySelector<HTMLElement>("[data-stack-active]");
+    if (stackGrid) {
+      const defaultReadout = stackReadout?.textContent?.trim() || "16 tools";
+      const iconButtons = Array.from(stackGrid.querySelectorAll<HTMLButtonElement>(".stack-icon-btn"));
+      let warmEnterTimer: number | null = null;
+      let warmLeaveTimer: number | null = null;
+
+      const setActiveReadout = (label: string, activeBtn?: HTMLButtonElement | null) => {
+        if (stackReadout) {
+          stackReadout.textContent = label;
+        }
+        iconButtons.forEach((btn) => {
+          if (activeBtn && btn === activeBtn) {
+            btn.setAttribute("data-active", "true");
+          } else {
+            btn.removeAttribute("data-active");
+          }
+        });
+      };
+
+      const scheduleWarmOn = () => {
+        if (warmLeaveTimer !== null) {
+          window.clearTimeout(warmLeaveTimer);
+          warmLeaveTimer = null;
+        }
+        if (stackGrid.getAttribute("data-stack-warm") === "true" || warmEnterTimer !== null) {
+          return;
+        }
+        warmEnterTimer = window.setTimeout(() => {
+          warmEnterTimer = null;
+          stackGrid.setAttribute("data-stack-warm", "true");
+        }, 150);
+      };
+
+      const scheduleWarmOff = () => {
+        if (warmEnterTimer !== null) {
+          window.clearTimeout(warmEnterTimer);
+          warmEnterTimer = null;
+        }
+        if (warmLeaveTimer !== null) window.clearTimeout(warmLeaveTimer);
+        warmLeaveTimer = window.setTimeout(() => {
+          warmLeaveTimer = null;
+          stackGrid.removeAttribute("data-stack-warm");
+          setActiveReadout(defaultReadout, null);
+        }, 450);
+      };
+
+      stackGrid.addEventListener("pointerleave", (event) => {
+        if ((event as PointerEvent).pointerType === "touch") return;
+        scheduleWarmOff();
+      });
+
+      iconButtons.forEach((btn) => {
+        const toolName = btn.getAttribute("data-stack-name") || "";
+
+        btn.addEventListener("pointerenter", (event) => {
+          if ((event as PointerEvent).pointerType === "touch") return;
+          scheduleWarmOn();
+          if (toolName) setActiveReadout(toolName, btn);
+        });
+
+        btn.addEventListener("focus", () => {
+          if (toolName) setActiveReadout(toolName, btn);
+        });
+
+        btn.addEventListener("click", () => {
+          if (toolName) setActiveReadout(toolName, btn);
+        });
+      });
+
+      stackGrid.addEventListener("focusout", (event) => {
+        const related = (event as FocusEvent).relatedTarget as Node | null;
+        if (!related || !stackGrid.contains(related)) {
+          if (!stackGrid.matches(":hover")) {
+            setActiveReadout(defaultReadout, null);
+          }
+        }
+      });
+    }
+
+    const heroDevice = document.querySelector<HTMLElement>(".hero-device");
+    const modeTabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-hero-mode-tab]"));
+    const modePanels = Array.from(document.querySelectorAll<HTMLElement>("[data-hero-panel]"));
+
+    if (heroDevice && modeTabs.length > 0 && modePanels.length > 0) {
+      const setHeroMode = (mode: string) => {
+        heroDevice.setAttribute("data-hero-mode", mode);
+        modeTabs.forEach((tab) => {
+          const active = tab.getAttribute("data-hero-mode-tab") === mode;
+          tab.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        modePanels.forEach((panel) => {
+          const active = panel.getAttribute("data-hero-panel") === mode;
+          panel.toggleAttribute("inert", !active);
+          panel.setAttribute("aria-hidden", active ? "false" : "true");
+        });
+      };
+
+      modeTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const nextMode = tab.getAttribute("data-hero-mode-tab");
+          if (nextMode) setHeroMode(nextMode);
+        });
+      });
+    }
     const railGrid = document.querySelector<HTMLElement>(".rail-grid");
     if (
       railGrid &&
@@ -882,6 +1205,7 @@ const shortWorkLabels: Record<string, string> = {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     font-family: var(--font-mono);
     font-size: 0.75rem;
     line-height: 1.4;
@@ -890,6 +1214,91 @@ const shortWorkLabels: Record<string, string> = {
     color: var(--color-text-muted);
     border-bottom: 1px solid var(--color-border-subtle);
     padding-bottom: 10px;
+  }
+
+  .hero-mode-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-badge);
+    overflow: hidden;
+  }
+
+  .hero-mode-tab {
+    position: relative;
+    z-index: 1;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 150ms var(--ease-out);
+  }
+
+  .hero-mode-tab[aria-pressed='true'] {
+    color: var(--color-text-primary);
+  }
+
+  .hero-mode-indicator {
+    position: absolute;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 50%;
+    height: 2px;
+    background-color: var(--color-accent-display);
+    pointer-events: none;
+    transition: transform 180ms var(--ease-out);
+  }
+
+  .hero-device[data-hero-mode='photo'] .hero-mode-indicator {
+    transform: translateX(100%);
+  }
+
+  :global([dir='rtl']) .hero-device[data-hero-mode='photo'] .hero-mode-indicator {
+    transform: translateX(-100%);
+  }
+
+  .hero-device__stage {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .hero-device__panel {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .hero-device[data-hero-mode='deck'] .hero-device__panel--photo,
+  .hero-device[data-hero-mode='photo'] .hero-device__panel--deck {
+    opacity: 0;
+    transform: scale(0.985);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .hero-device[data-hero-mode='deck'] .hero-device__panel--deck,
+  .hero-device[data-hero-mode='photo'] .hero-device__panel--photo {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+    visibility: visible;
   }
 
   .hero-device__status {
@@ -905,6 +1314,110 @@ const shortWorkLabels: Record<string, string> = {
     height: 8px;
     border-radius: 50%;
     background-color: var(--color-accent-display);
+  }
+
+  .hero-device__intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-device__monogram {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-chip);
+    background-color: var(--color-bg-raised);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .hero-portrait-thumb {
+    width: 64px;
+    height: 80px;
+    padding: 0;
+    border-radius: var(--radius-chip);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-canvas);
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .hero-portrait-thumb:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hero-portrait-thumb:hover {
+      border-color: var(--color-accent-display);
+    }
+  }
+
+  .hero-portrait-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+
+  .hero-device__identity {
+    min-width: 0;
+  }
+
+  .hero-photo-frame {
+    position: relative;
+    flex: 1;
+    min-height: 280px;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-canvas);
+    overflow: hidden;
+  }
+
+  .hero-photo-frame__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+
+  .hero-photo-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .hero-photo-caption {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+    min-width: 0;
+  }
+
+  .hero-photo-expand {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.6875rem;
+    flex-shrink: 0;
   }
 
   .hero-device__name {
@@ -1352,6 +1865,23 @@ const shortWorkLabels: Record<string, string> = {
       scale: 1;
     }
 
+    .hero-device__panel {
+      transition-property: opacity;
+    }
+
+    .hero-device[data-hero-mode='deck'] .hero-device__panel--photo,
+    .hero-device[data-hero-mode='photo'] .hero-device__panel--deck {
+      transform: none;
+    }
+
+    .hero-portrait-thumb {
+      transition-property: border-color;
+    }
+
+    .hero-portrait-thumb:not(:disabled):active {
+      transform: none;
+    }
+
     .proof-card {
       animation: none !important;
     }
@@ -1365,28 +1895,12 @@ const shortWorkLabels: Record<string, string> = {
   }
 
   .directory-bottom {
-    margin-top: 42px;
-    padding-top: 24px;
+    margin-top: 36px;
+    padding-top: 20px;
     border-top: 1px solid var(--color-border-subtle);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-  }
-
-  .directory-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 15px;
-  }
-
-  .stack-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
   }
 
   .directory-legal {
