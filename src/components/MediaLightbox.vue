@@ -18,6 +18,7 @@ const closeBtnRef = ref<HTMLButtonElement | null>(null);
 let settledRect: DOMRect | null = null;
 let currentFrameAnim: Animation | null = null;
 let currentBackdropAnim: Animation | null = null;
+let wasClosing = false;
 
 const currentItem = computed<DocumentationMediaItem | null>(() => {
   const items = uiState.lightboxItems;
@@ -194,14 +195,18 @@ async function finishClose(): Promise<void> {
   const trigger = uiState.lightboxTriggerEl;
   cancelActiveAnimations();
   settledRect = null;
+  wasClosing = false;
 
   closeLightbox(false);
-  restoreUnderlyingInertAndOverflow();
 
   await nextTick();
+  if (!uiState.lightboxOpen) {
+    restoreUnderlyingInertAndOverflow();
+  }
 
   if (
     typeof document !== 'undefined' &&
+    !uiState.lightboxOpen &&
     trigger &&
     trigger !== document.body &&
     trigger !== document.documentElement &&
@@ -330,14 +335,29 @@ function onKeyDown(event: KeyboardEvent): void {
 }
 
 watch(
-  () => uiState.lightboxOpen,
-  (open, prevOpen) => {
-    if (open && !prevOpen) {
+  [() => uiState.lightboxOpen, () => uiState.lightboxClosing],
+  async ([open, closing], [prevOpen]) => {
+    if (!open) {
+      wasClosing = false;
+      if (prevOpen) {
+        cancelActiveAnimations();
+        settledRect = null;
+        await nextTick();
+        if (!uiState.lightboxOpen) {
+          restoreUnderlyingInertAndOverflow();
+        }
+      }
+      return;
+    }
+
+    if (closing) {
+      wasClosing = true;
+      return;
+    }
+
+    if (!prevOpen || wasClosing) {
+      wasClosing = false;
       void handleOpen();
-    } else if (!open && prevOpen) {
-      cancelActiveAnimations();
-      settledRect = null;
-      restoreUnderlyingInertAndOverflow();
     }
   }
 );
@@ -345,7 +365,10 @@ watch(
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown, true);
   if (uiState.lightboxOpen && !uiState.lightboxClosing) {
+    wasClosing = false;
     void handleOpen();
+  } else if (uiState.lightboxOpen && uiState.lightboxClosing) {
+    wasClosing = true;
   }
 });
 
@@ -353,9 +376,20 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown, true);
   cancelActiveAnimations();
   settledRect = null;
+  wasClosing = false;
   if (uiState.lightboxOpen) {
     closeLightbox(false);
-    restoreUnderlyingInertAndOverflow();
+    if (uiState.modalId === null && !uiState.modalClosing && !uiState.paletteOpen) {
+      if (typeof document !== 'undefined') {
+        document.body.style.overflow = '';
+      }
+    } else {
+      void nextTick().then(() => {
+        if (!uiState.lightboxOpen) {
+          restoreUnderlyingInertAndOverflow();
+        }
+      });
+    }
   }
 });
 </script>

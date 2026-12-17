@@ -50,6 +50,7 @@ function onDocumentClick(event: MouseEvent): void {
 
   const docTrigger = target.closest<HTMLElement>('[data-doc-id]');
   if (docTrigger) {
+    if (uiState.lightboxOpen || uiState.lightboxClosing) return;
     const docId = docTrigger.getAttribute('data-doc-id');
     if (docId) {
       event.preventDefault();
@@ -61,7 +62,15 @@ function onDocumentClick(event: MouseEvent): void {
   const heroTrigger = target.closest<HTMLElement>('[data-lightbox-hero]');
   if (heroTrigger) {
     if (!props.heroPortrait) return;
-    if (uiState.paletteOpen || uiState.modalId !== null || uiState.modalClosing) return;
+    if (
+      uiState.paletteOpen ||
+      uiState.modalId !== null ||
+      uiState.modalClosing ||
+      uiState.lightboxOpen ||
+      uiState.lightboxClosing
+    ) {
+      return;
+    }
     event.preventDefault();
     const portrait = props.heroPortrait;
     const heroItem: DocumentationMediaItem = {

@@ -79,7 +79,23 @@ const imageMediaItems = computed<DocumentationMediaItem[]>(() =>
   visibleMedia.value.filter((item) => item.type === 'image')
 );
 
-const externalLinks = computed(() => activeEntry.value?.externalLinks ?? []);
+const ALLOWED_HREF_PROTOCOLS = new Set(['https:', 'http:', 'mailto:']);
+
+function isSafeHref(href: string): boolean {
+  if (typeof href !== 'string') return false;
+  const trimmed = href.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return ALLOWED_HREF_PROTOCOLS.has(parsed.protocol.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+const externalLinks = computed(() =>
+  (activeEntry.value?.externalLinks ?? []).filter((link) => isSafeHref(link.href))
+);
 
 const loadedMediaIds = ref<Record<string, boolean>>({});
 const pendingMediaIds = ref<Record<string, boolean>>({});
@@ -104,6 +120,7 @@ function onMediaImageLoad(id: string): void {
 }
 
 function openImageInLightbox(item: DocumentationMediaItem, event: MouseEvent): void {
+  if (uiState.modalClosing || uiState.lightboxOpen || uiState.lightboxClosing) return;
   const images = imageMediaItems.value;
   if (images.length === 0) return;
   const index = images.findIndex((entry) => entry.id === item.id || entry.src === item.src);
@@ -344,7 +361,9 @@ function cleanupClosedModal(restoreFocus: boolean): void {
 }
 
 async function closeToPivot(): Promise<void> {
-  if (!isOpen.value || uiState.modalClosing || uiState.lightboxOpen) return;
+  if (!isOpen.value || uiState.modalClosing || uiState.lightboxOpen || uiState.lightboxClosing) {
+    return;
+  }
   setModalClosing(true);
 
   const card = cardRef.value;
@@ -613,6 +632,7 @@ function onCardPointerUp(event: PointerEvent): void {
 }
 
 function onDocumentClick(event: MouseEvent): void {
+  if (uiState.lightboxOpen || uiState.lightboxClosing) return;
   const target = event.target as HTMLElement | null;
   const trigger = target?.closest<HTMLElement>('[data-doc-id]');
   if (!trigger) return;
@@ -625,7 +645,9 @@ function onDocumentClick(event: MouseEvent): void {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (!isOpen.value || uiState.paletteOpen || uiState.lightboxOpen) return;
+  if (!isOpen.value || uiState.paletteOpen || uiState.lightboxOpen || uiState.lightboxClosing) {
+    return;
+  }
   if (event.key === 'Tab') {
     const focusables = getFocusableInsideCard();
     if (focusables.length === 0) return;
