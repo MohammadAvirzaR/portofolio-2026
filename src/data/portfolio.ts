@@ -1,5 +1,38 @@
 export type DocCategory = 'work' | 'leadership';
 
+export const HERO_ROLES = [
+  'Team Leader',
+  'Chairman',
+  'Vice Deputy',
+  'Vice President',
+] as const;
+
+export interface DocumentationMediaItem {
+  id: string;
+  type: 'image' | 'video';
+  src: string;
+  posterSrc?: string;
+  alt: string;
+  title: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+
+export interface ExternalProofLink {
+  label: string;
+  href: string;
+  kind: 'repo' | 'live' | 'video';
+}
+
+export interface HeroPortraitResolved {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+
 export type DiagramKey =
   | 'elibrary-rbac'
   | 'elibrary-flow'
@@ -37,11 +70,14 @@ export interface PortfolioEntry {
     body: string;
   }[];
   artifacts: DocumentationArtifact[];
+  media?: DocumentationMediaItem[];
+  externalLinks?: ExternalProofLink[];
 }
 
 export const PROFILE = {
   name: 'Mohammad Avirza Radyatanza',
   wordmark: '> AVIRZA_',
+  portraitFilenameHint: 'hero-portrait',
   location: 'Yogyakarta, Indonesia',
   phone: '+62 812-1573-3320',
   email: 'avirzaradyatanza@gmail.com',

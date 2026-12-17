@@ -1,5 +1,9 @@
 import { reactive } from 'vue';
-import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
+import {
+  ALL_ENTRIES,
+  type DocumentationMediaItem,
+  type PortfolioEntry,
+} from '../data/portfolio';
 
 export interface ToastItem {
   id: number;
@@ -17,9 +21,15 @@ export interface PortfolioUiState {
   paletteTriggerEl: HTMLElement | null;
   toasts: ToastItem[];
   motionPaused: boolean;
+  resolvedMediaByEntryId: Record<string, DocumentationMediaItem[]>;
+  lightboxOpen: boolean;
+  lightboxClosing: boolean;
+  lightboxItems: DocumentationMediaItem[];
+  lightboxIndex: number;
+  lightboxTriggerEl: HTMLElement | null;
 }
 
-/** Shared reactive UI state coordinating DocumentationModal, CommandPalette, ToastHost, and motion toggle. */
+/** Shared reactive UI state coordinating DocumentationModal, MediaLightbox, CommandPalette, ToastHost, and motion toggle. */
 export const uiState = reactive<PortfolioUiState>({
   modalId: null,
   modalTriggerEl: null,
@@ -29,6 +39,12 @@ export const uiState = reactive<PortfolioUiState>({
   paletteTriggerEl: null,
   toasts: [],
   motionPaused: false,
+  resolvedMediaByEntryId: {},
+  lightboxOpen: false,
+  lightboxClosing: false,
+  lightboxItems: [],
+  lightboxIndex: 0,
+  lightboxTriggerEl: null,
 });
 
 /** Check whether the user environment requests reduced motion. */
@@ -124,13 +140,66 @@ export function syncBackgroundInert(
   }
 }
 
-/** Release inert state on previously locked background elements once both modal and palette are closed. */
+/** Populate resolved build-time media catalog keyed by portfolio entry id. */
+export function setResolvedMedia(map: Record<string, DocumentationMediaItem[]>): void {
+  uiState.resolvedMediaByEntryId = { ...map };
+}
+
+/** Open the media lightbox viewer at a wrapped index, recording the originating trigger element. */
+export function openLightbox(
+  items: DocumentationMediaItem[],
+  index = 0,
+  trigger?: HTMLElement | null
+): void {
+  if (!items || items.length === 0) return;
+  const count = items.length;
+  const safeIndex = ((index % count) + count) % count;
+  uiState.lightboxItems = [...items];
+  uiState.lightboxIndex = safeIndex;
+  uiState.lightboxTriggerEl = trigger ?? null;
+  uiState.lightboxClosing = false;
+  uiState.lightboxOpen = true;
+}
+
+/** Switch the active lightbox slide index with safe wrap-around bounds. */
+export function setLightboxIndex(nextIndex: number): void {
+  const count = uiState.lightboxItems.length;
+  if (count === 0) return;
+  uiState.lightboxIndex = ((nextIndex % count) + count) % count;
+}
+
+/** Track in-flight lightbox FLIP exit animation state cleanly. */
+export function setLightboxClosing(closing: boolean): void {
+  uiState.lightboxClosing = closing;
+}
+
+/** Close the media lightbox, restoring focus and releasing inertness only when no sibling overlay remains active. */
+export function closeLightbox(restoreFocus = true): void {
+  const trigger = uiState.lightboxTriggerEl;
+  uiState.lightboxOpen = false;
+  uiState.lightboxClosing = false;
+  uiState.lightboxItems = [];
+  uiState.lightboxIndex = 0;
+  uiState.lightboxTriggerEl = null;
+  releaseBackgroundInert();
+  if (restoreFocus && trigger && trigger.isConnected) {
+    trigger.focus({ preventScroll: true });
+  }
+}
+
+/** Release inert state on previously locked background elements once all modal, palette, and lightbox overlays are closed. */
 export function releaseBackgroundInert(force = false): void {
   if (typeof document === 'undefined') {
     inertedElements.clear();
     return;
   }
-  if (!force && (uiState.modalId !== null || uiState.paletteOpen)) {
+  if (
+    !force &&
+    (uiState.modalId !== null ||
+      uiState.modalClosing ||
+      uiState.paletteOpen ||
+      uiState.lightboxOpen)
+  ) {
     return;
   }
   for (const el of inertedElements) {
