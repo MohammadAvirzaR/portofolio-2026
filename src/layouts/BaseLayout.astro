@@ -18,7 +18,7 @@ interface Props {
 
 const {
   title = `${PROFILE.name} — Software Engineering & Leadership Portfolio`,
-  description = 'Portfolio of Mohammad Avirza Radyatanza: Software Engineering Technology (TRPL) UGM, Ketua Umum MBUGM, Vue.js, Laravel, Docker, and Unreal Engine 5.',
+  description = 'Portfolio of Mohammad Avirza Radyatanza: Software Engineering Technology (TRPL) UGM, Chairman of MBUGM, Vue.js, Laravel, Docker, and Unreal Engine 5.',
 } = Astro.props;
 ---
 
@@ -28,7 +28,7 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#050505" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
@@ -45,12 +45,92 @@ const {
           <a class="floating-nav__link t-nav" href="#proof">Proof</a>
           <a class="floating-nav__link floating-nav__link--current t-nav" href="#contact">Contact</a>
         </div>
+        <div class="floating-nav__utility">
+          <button
+            type="button"
+            class="nav-palette-btn t-mono-caps"
+            data-open-palette
+            aria-label="Open quick index (Command or Control plus K)"
+            title="Quick Index (Cmd/Ctrl + K)"
+          >
+            <span aria-hidden="true">⌘K</span>
+          </button>
+          <button
+            type="button"
+            class="nav-motion-btn"
+            data-motion-toggle
+            aria-label="Pause ambient card motion"
+            aria-pressed="false"
+            title="Pause ambient card motion"
+          >
+            <span data-motion-glyph aria-hidden="true">‖</span>
+          </button>
+        </div>
       </nav>
     </div>
 
     <main id="main-content">
       <slot />
     </main>
+
+    <slot name="footer" />
+
+    <slot name="shell" />
+
+    <script>
+      const navShell = document.querySelector<HTMLElement>('.nav-shell');
+      const syncNavClearance = () => {
+        if (!navShell) return;
+        const bottom = Math.ceil(navShell.getBoundingClientRect().bottom + 16);
+        document.documentElement.style.setProperty('--nav-clearance', `${bottom}px`);
+      };
+
+      if (navShell) {
+        syncNavClearance();
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(syncNavClearance).observe(navShell);
+        } else {
+          window.addEventListener('resize', syncNavClearance);
+        }
+      }
+
+      const motionBtn = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+      const motionGlyph = motionBtn?.querySelector<HTMLElement>('[data-motion-glyph]');
+      if (motionBtn) {
+        let paused = document.documentElement.getAttribute('data-motion-paused') === 'true';
+
+        const applyMotionButtonState = (nextPaused: boolean) => {
+          paused = nextPaused;
+          const label = paused ? 'Resume ambient card motion' : 'Pause ambient card motion';
+          motionBtn.setAttribute('aria-label', label);
+          motionBtn.setAttribute('title', label);
+          motionBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+          if (motionGlyph) {
+            motionGlyph.textContent = paused ? '▸' : '‖';
+          } else {
+            motionBtn.textContent = paused ? '▸' : '‖';
+          }
+        };
+
+        applyMotionButtonState(paused);
+
+        motionBtn.addEventListener('click', () => {
+          const nextPaused = !paused;
+          document.documentElement.setAttribute('data-motion-paused', nextPaused ? 'true' : 'false');
+          applyMotionButtonState(nextPaused);
+          window.dispatchEvent(new CustomEvent('avirza:motion-toggle', { detail: { paused: nextPaused } }));
+        });
+
+        window.addEventListener('avirza:motion-toggle', (event) => {
+          const detail = (event as CustomEvent<{ paused?: boolean }>).detail;
+          const nextPaused =
+            typeof detail?.paused === 'boolean'
+              ? detail.paused
+              : document.documentElement.getAttribute('data-motion-paused') === 'true';
+          applyMotionButtonState(nextPaused);
+        });
+      }
+    </script>
   </body>
 </html>
 
@@ -58,12 +138,13 @@ const {
   .skip-link {
     position: fixed;
     top: -100px;
-    left: 16px;
+    inset-inline-start: 16px;
     z-index: 2000;
-    background-color: var(--color-command-fill);
-    color: var(--color-text);
+    background-color: var(--color-accent-solid);
+    color: var(--color-text-on-accent);
     padding: 10px 14px;
     border-radius: var(--radius-chip);
+    -webkit-tap-highlight-color: transparent;
     transition: top 140ms var(--ease-out);
   }
 
@@ -83,7 +164,8 @@ const {
     min-height: 60px;
     margin: 0 auto;
     padding: 10px 20px;
-    background-color: var(--color-panel);
+    background-color: var(--color-bg-raised);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-stage);
     display: flex;
     align-items: center;
@@ -99,14 +181,20 @@ const {
     letter-spacing: 0.14em;
     text-transform: uppercase;
     font-variant-numeric: slashed-zero;
-    color: var(--color-text);
+    color: var(--color-text-primary);
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    margin-inline-end: auto;
+    min-height: 40px;
+    padding: 6px 4px;
+    -webkit-tap-highlight-color: transparent;
     transition: color 160ms var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .floating-nav__brand:hover {
-      color: var(--color-action-panel);
+      color: var(--color-accent-text);
     }
   }
 
@@ -118,21 +206,31 @@ const {
     gap: 10px;
   }
 
+  .floating-nav__utility {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
   .floating-nav__link {
-    color: var(--color-text);
-    padding: 12px 10px 10px;
+    color: var(--color-text-primary);
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 10px;
     background: transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
     transition:
       color 160ms var(--ease-out),
       transform 160ms var(--ease-out);
   }
 
   .floating-nav__link--current {
-    padding-bottom: 6px;
-    color: var(--color-text);
-    border-bottom: 2px solid var(--color-action);
+    color: var(--color-text-primary);
+    border-bottom: 2px solid var(--color-accent-display);
     border-radius: 0;
   }
 
@@ -142,29 +240,148 @@ const {
 
   @media (hover: hover) and (pointer: fine) {
     .floating-nav__link:hover {
-      color: var(--color-action-panel);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .nav-palette-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    min-width: 44px;
+    padding: 6px 10px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .nav-motion-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .nav-palette-btn:not(:disabled):active,
+  .nav-motion-btn:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nav-palette-btn:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-accent-text);
+    }
+
+    .nav-motion-btn:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-text-primary);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .floating-nav__link:active,
+    .nav-palette-btn:not(:disabled):active,
+    .nav-motion-btn:not(:disabled):active {
+      transform: none;
+    }
+
+    .nav-palette-btn {
+      transition-property: border-color, color;
+      transition-duration: 150ms;
+    }
+
+    .nav-motion-btn {
+      display: none;
     }
   }
 
   @media (max-width: 720px) {
     .floating-nav {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      row-gap: 4px;
+      column-gap: 10px;
       min-height: auto;
-      padding: 12px 14px;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
+      padding: 8px 14px;
+    }
+
+    .floating-nav__brand {
+      grid-column: 1;
+      grid-row: 1;
+      justify-self: start;
+      margin-inline-end: 0;
+    }
+
+    .floating-nav__utility {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
     }
 
     .floating-nav__links {
+      grid-column: 1 / -1;
+      grid-row: 2;
       width: 100%;
       justify-content: flex-start;
-      gap: 10px;
+      gap: 12px;
     }
 
     .floating-nav__link {
-      padding: 6px 4px;
+      min-height: 40px;
+      padding: 8px 6px;
       letter-spacing: 0.08em;
       font-size: 0.75rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .floating-nav {
+      padding: 8px 12px;
+    }
+
+    .floating-nav__brand {
+      font-size: 0.875rem;
+      letter-spacing: 0.1em;
+    }
+
+    .floating-nav__links {
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .floating-nav__link {
+      padding: 8px 4px;
+      letter-spacing: 0.03em;
     }
   }
 </style>

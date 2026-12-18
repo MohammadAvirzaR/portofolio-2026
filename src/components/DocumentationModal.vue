@@ -1,20 +1,44 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { ALL_ENTRIES, type PortfolioEntry } from '../data/portfolio';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { ALL_ENTRIES, type DocumentationMediaItem, type PortfolioEntry } from '../data/portfolio';
+import {
+  closeModal,
+  openLightbox,
+  openModal,
+  prefersReducedMotion,
+  releaseBackgroundInert,
+  setModalClosing,
+  switchModalEntry,
+  syncBackgroundInert,
+  uiState,
+} from '../stores/portfolioUi';
+import ArtifactVisual from './ArtifactVisual.vue';
 
-const isOpen = ref(false);
-const activeId = ref<string | null>(null);
+const props = withDefaults(
+  defineProps<{
+    managed?: boolean;
+  }>(),
+  {
+    managed: false,
+  }
+);
+
 const cardRef = ref<HTMLElement | null>(null);
+const overlayRef = ref<HTMLElement | null>(null);
 const backdropRef = ref<HTMLElement | null>(null);
 const scrollBodyRef = ref<HTMLElement | null>(null);
 const closeBtnRef = ref<HTMLButtonElement | null>(null);
+const scrollProgress = ref(0);
 
 let sourceEl: HTMLElement | null = null;
 let settledRect: DOMRect | null = null;
 let currentCardAnim: Animation | null = null;
 let currentBackdropAnim: Animation | null = null;
 let currentBodyAnim: Animation | null = null;
-let isClosing = false;
+let progressRafId: number | null = null;
+let presentedId: string | null = null;
+let wasClosingState = false;
+let pendingSwitchViaKeyboard = false;
 
 // Drag-to-dismiss state
 let activePointerId: number | null = null;
@@ -26,12 +50,14 @@ let dragFromBody = false;
 const isCardDragging = ref(false);
 
 const activeIndex = computed(() =>
-  activeId.value ? ALL_ENTRIES.findIndex((item) => item.id === activeId.value) : -1
+  uiState.modalId ? ALL_ENTRIES.findIndex((item) => item.id === uiState.modalId) : -1
 );
 
 const activeEntry = computed<PortfolioEntry | null>(() =>
   activeIndex.value >= 0 ? ALL_ENTRIES[activeIndex.value] : null
 );
+
+const isOpen = computed(() => activeEntry.value !== null);
 
 const prevEntry = computed<PortfolioEntry | null>(() => {
   if (activeIndex.value < 0) return null;
@@ -45,8 +71,61 @@ const nextEntry = computed<PortfolioEntry | null>(() => {
   return ALL_ENTRIES[idx];
 });
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const visibleMedia = computed<DocumentationMediaItem[]>(() =>
+  activeEntry.value ? (uiState.resolvedMediaByEntryId[activeEntry.value.id] ?? []) : []
+);
+
+const imageMediaItems = computed<DocumentationMediaItem[]>(() =>
+  visibleMedia.value.filter((item) => item.type === 'image')
+);
+
+const ALLOWED_HREF_PROTOCOLS = new Set(['https:', 'http:', 'mailto:']);
+
+function isSafeHref(href: string): boolean {
+  if (typeof href !== 'string') return false;
+  const trimmed = href.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return ALLOWED_HREF_PROTOCOLS.has(parsed.protocol.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+const externalLinks = computed(() =>
+  (activeEntry.value?.externalLinks ?? []).filter((link) => isSafeHref(link.href))
+);
+
+const loadedMediaIds = ref<Record<string, boolean>>({});
+const pendingMediaIds = ref<Record<string, boolean>>({});
+
+function registerMediaImgRef(id: string, el: unknown): void {
+  if (!(el instanceof HTMLImageElement)) return;
+  if (el.complete) {
+    if (pendingMediaIds.value[id]) {
+      pendingMediaIds.value[id] = false;
+    }
+    if (!loadedMediaIds.value[id]) {
+      loadedMediaIds.value[id] = true;
+    }
+  } else if (!loadedMediaIds.value[id] && !pendingMediaIds.value[id]) {
+    pendingMediaIds.value[id] = true;
+  }
+}
+
+function onMediaImageLoad(id: string): void {
+  pendingMediaIds.value[id] = false;
+  loadedMediaIds.value[id] = true;
+}
+
+function openImageInLightbox(item: DocumentationMediaItem, event: MouseEvent): void {
+  if (uiState.modalClosing || uiState.lightboxOpen || uiState.lightboxClosing) return;
+  const images = imageMediaItems.value;
+  if (images.length === 0) return;
+  const index = images.findIndex((entry) => entry.id === item.id || entry.src === item.src);
+  const trigger = (event.currentTarget as HTMLElement | null) ?? null;
+  openLightbox(images, index >= 0 ? index : 0, trigger);
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -68,6 +147,35 @@ function cancelActiveAnimations(): void {
   }
 }
 
+function cancelProgressFrame(): void {
+  if (progressRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+    cancelAnimationFrame(progressRafId);
+  }
+  progressRafId = null;
+}
+
+function updateScrollProgressNow(): void {
+  const body = scrollBodyRef.value;
+  if (!body) {
+    scrollProgress.value = 0;
+    return;
+  }
+  const maxScroll = body.scrollHeight - body.clientHeight;
+  if (maxScroll <= 1) {
+    scrollProgress.value = 0;
+    return;
+  }
+  scrollProgress.value = clamp(body.scrollTop / maxScroll, 0, 1);
+}
+
+function onBodyScroll(): void {
+  if (progressRafId !== null) return;
+  progressRafId = requestAnimationFrame(() => {
+    progressRafId = null;
+    updateScrollProgressNow();
+  });
+}
+
 function resetDragState(): void {
   activePointerId = null;
   dragStartY = 0;
@@ -85,6 +193,7 @@ function resetDragState(): void {
 }
 
 function findBestTriggerForId(id: string): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
   const candidates = Array.from(document.querySelectorAll<HTMLElement>(`[data-doc-id="${id}"]`));
   if (candidates.length === 0) return null;
   const vh = window.innerHeight;
@@ -95,6 +204,21 @@ function findBestTriggerForId(id: string): HTMLElement | null {
   return visible ?? candidates[0];
 }
 
+function isUsablePivotEl(el: HTMLElement | null): el is HTMLElement {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (!el || !el.isConnected) return false;
+  if (el === document.body || el === document.documentElement) return false;
+  const rect = el.getBoundingClientRect();
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.width < window.innerWidth * 0.95 &&
+    rect.height < window.innerHeight * 0.95 &&
+    rect.bottom > -200 &&
+    rect.top < window.innerHeight + 200
+  );
+}
+
 function computePivotTransform(pivotRect: DOMRect, targetRect: DOMRect): string {
   const dx = pivotRect.left + pivotRect.width / 2 - (targetRect.left + targetRect.width / 2);
   const dy = pivotRect.top + pivotRect.height / 2 - (targetRect.top + targetRect.height / 2);
@@ -103,34 +227,57 @@ function computePivotTransform(pivotRect: DOMRect, targetRect: DOMRect): string 
   return `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
 }
 
-async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> {
+function getFocusableInsideCard(): HTMLElement[] {
+  const card = cardRef.value;
+  if (!card) return [];
+  const selector = [
+    'button:not([disabled])',
+    'a[href]',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(', ');
+  return Array.from(card.querySelectorAll<HTMLElement>(selector)).filter(
+    (el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0
+  );
+}
+
+async function performOpen(id: string, trigger: HTMLElement | null): Promise<void> {
+  if (typeof document === 'undefined') return;
   const entry = ALL_ENTRIES.find((item) => item.id === id);
   if (!entry) return;
 
   cancelActiveAnimations();
+  cancelProgressFrame();
   resetDragState();
-  isClosing = false;
+  scrollProgress.value = 0;
   sourceEl = trigger;
 
-  const firstRect = trigger.getBoundingClientRect();
-
-  activeId.value = entry.id;
-  isOpen.value = true;
+  const firstRect = isUsablePivotEl(trigger) ? trigger.getBoundingClientRect() : null;
   document.body.style.overflow = 'hidden';
 
   await nextTick();
+  if (uiState.modalId !== id || uiState.modalClosing) return;
 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
   if (!card || !backdrop) return;
 
+  syncBackgroundInert([
+    overlayRef.value,
+    document.querySelector<HTMLElement>('[data-toast-host]'),
+  ]);
+
   if (scrollBodyRef.value) {
     scrollBodyRef.value.scrollTop = 0;
   }
+  updateScrollProgressNow();
 
   closeBtnRef.value?.focus({ preventScroll: true });
 
-  if (prefersReducedMotion()) {
+  const reduced = prefersReducedMotion();
+  if (reduced) {
     currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 160,
       easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
@@ -144,28 +291,80 @@ async function openFromTrigger(id: string, trigger: HTMLElement): Promise<void> 
 
   const lastRect = card.getBoundingClientRect();
   settledRect = lastRect;
-  const startTransform = computePivotTransform(firstRect, lastRect);
 
-  currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
-    duration: 240,
-    easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-  });
-
-  currentCardAnim = card.animate(
-    [
-      { transform: startTransform, opacity: 0.45 },
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
-    ],
-    {
-      duration: 340,
+  if (firstRect) {
+    const startTransform = computePivotTransform(firstRect, lastRect);
+    currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 240,
       easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-    }
-  );
+    });
+    currentCardAnim = card.animate(
+      [
+        { transform: startTransform, opacity: 0.45 },
+        { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+      ],
+      {
+        duration: 340,
+        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      }
+    );
+  } else {
+    currentBackdropAnim = backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 250,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    });
+    currentCardAnim = card.animate(
+      [
+        { transform: 'translate3d(0, 0, 0) scale(0.96)', opacity: 0 },
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+      ],
+      {
+        duration: 250,
+        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      }
+    );
+  }
+}
+
+function cleanupClosedModal(restoreFocus: boolean): void {
+  const focusTarget = sourceEl;
+  cancelActiveAnimations();
+  cancelProgressFrame();
+  resetDragState();
+  scrollProgress.value = 0;
+  settledRect = null;
+  presentedId = null;
+  wasClosingState = false;
+  sourceEl = null;
+  pendingMediaIds.value = {};
+  loadedMediaIds.value = {};
+
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = '';
+  }
+
+  if (uiState.modalId !== null) {
+    closeModal();
+  }
+  releaseBackgroundInert();
+
+  if (
+    restoreFocus &&
+    typeof document !== 'undefined' &&
+    focusTarget &&
+    focusTarget !== document.body &&
+    focusTarget !== document.documentElement &&
+    focusTarget.isConnected
+  ) {
+    focusTarget.focus({ preventScroll: true });
+  }
 }
 
 async function closeToPivot(): Promise<void> {
-  if (!isOpen.value || isClosing) return;
-  isClosing = true;
+  if (!isOpen.value || uiState.modalClosing || uiState.lightboxOpen || uiState.lightboxClosing) {
+    return;
+  }
+  setModalClosing(true);
 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
@@ -187,19 +386,14 @@ async function closeToPivot(): Promise<void> {
   cancelActiveAnimations();
 
   const reduced = prefersReducedMotion();
-  const targetRect = !reduced && sourceEl?.isConnected ? sourceEl.getBoundingClientRect() : null;
-  const hasVisiblePivot =
-    targetRect !== null &&
-    targetRect.width > 0 &&
-    targetRect.height > 0 &&
-    targetRect.bottom > -200 &&
-    targetRect.top < window.innerHeight + 200;
+  const pivotTarget = !reduced && isUsablePivotEl(sourceEl) ? sourceEl : null;
+  const targetRect = pivotTarget ? pivotTarget.getBoundingClientRect() : null;
 
-  const endTransform = hasVisiblePivot
+  const endTransform = targetRect
     ? computePivotTransform(targetRect, layoutRect)
-    : 'translate3d(0, 14px, 0) scale(0.93, 0.93)';
+    : 'translate3d(0, 0, 0) scale(0.96, 0.96)';
 
-  const duration = reduced ? 150 : 280;
+  const duration = reduced ? 150 : targetRect ? 280 : 250;
   const easing = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
   currentBackdropAnim = backdrop.animate([{ opacity: currentBackdropOpacity }, { opacity: 0 }], {
@@ -210,11 +404,16 @@ async function closeToPivot(): Promise<void> {
 
   const keyframes: Keyframe[] = reduced
     ? [{ opacity: currentOpacity }, { opacity: 0 }]
-    : [
-        { transform: startTransform, opacity: currentOpacity, offset: 0 },
-        { transform: endTransform, opacity: 0.72, offset: 0.72 },
-        { transform: endTransform, opacity: 0, offset: 1 },
-      ];
+    : targetRect
+      ? [
+          { transform: startTransform, opacity: currentOpacity, offset: 0 },
+          { transform: endTransform, opacity: 0.72, offset: 0.72 },
+          { transform: endTransform, opacity: 0, offset: 1 },
+        ]
+      : [
+          { transform: startTransform, opacity: currentOpacity },
+          { transform: endTransform, opacity: 0 },
+        ];
 
   currentCardAnim = card.animate(keyframes, { duration, easing, fill: 'forwards' });
 
@@ -224,38 +423,29 @@ async function closeToPivot(): Promise<void> {
     return;
   }
 
+  if (!uiState.modalClosing || uiState.modalId === null) return;
   finishClose();
 }
 
 function finishClose(): void {
-  const focusTarget = sourceEl;
-  cancelActiveAnimations();
-  resetDragState();
-  isOpen.value = false;
-  isClosing = false;
-  activeId.value = null;
-  settledRect = null;
-  document.body.style.overflow = '';
-
-  if (focusTarget && focusTarget.isConnected) {
-    focusTarget.focus({ preventScroll: true });
-  }
-  sourceEl = null;
+  cleanupClosedModal(true);
 }
 
-async function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): Promise<void> {
-  if (!entry || isClosing) return;
-  activeId.value = entry.id;
-  const matchingTrigger = findBestTriggerForId(entry.id);
+async function performSwitch(id: string, viaKeyboard: boolean): Promise<void> {
+  cancelProgressFrame();
+  pendingMediaIds.value = {};
+  const matchingTrigger = findBestTriggerForId(id);
   if (matchingTrigger) {
     sourceEl = matchingTrigger;
   }
 
   await nextTick();
+  if (uiState.modalId !== id || uiState.modalClosing) return;
 
   const body = scrollBodyRef.value;
   if (!body) return;
   body.scrollTop = 0;
+  updateScrollProgressNow();
 
   if (viaKeyboard) return;
 
@@ -279,13 +469,70 @@ async function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): P
   );
 }
 
+function switchEntry(entry: PortfolioEntry | null, viaKeyboard = false): void {
+  if (!entry || uiState.modalClosing) return;
+  pendingSwitchViaKeyboard = viaKeyboard;
+  switchModalEntry(entry.id);
+}
+
+watch(
+  [() => uiState.modalId, () => uiState.modalClosing, () => uiState.modalTriggerEl],
+  ([newId, newClosing, newTrigger]) => {
+    if (newId === null) {
+      if (presentedId !== null) {
+        cleanupClosedModal(true);
+      } else {
+        wasClosingState = false;
+      }
+      return;
+    }
+
+    if (newClosing) {
+      wasClosingState = true;
+      return;
+    }
+
+    if (presentedId === null || wasClosingState) {
+      presentedId = newId;
+      wasClosingState = false;
+      pendingSwitchViaKeyboard = false;
+      performOpen(newId, newTrigger);
+      return;
+    }
+
+    if (newId !== presentedId) {
+      presentedId = newId;
+      const viaKeyboard = pendingSwitchViaKeyboard;
+      pendingSwitchViaKeyboard = false;
+      performSwitch(newId, viaKeyboard);
+    }
+  }
+);
+
+watch(
+  () => uiState.lightboxOpen,
+  async (open, prevOpen) => {
+    if (prevOpen && !open && isOpen.value) {
+      await nextTick();
+      if (isOpen.value && !uiState.lightboxOpen) {
+        syncBackgroundInert([
+          overlayRef.value,
+          typeof document !== 'undefined'
+            ? document.querySelector<HTMLElement>('[data-toast-host]')
+            : null,
+        ]);
+      }
+    }
+  }
+);
+
 function onCardPointerDown(event: PointerEvent, fromBody = false): void {
-  if (!isOpen.value || isClosing || prefersReducedMotion()) return;
+  if (!isOpen.value || uiState.modalClosing || prefersReducedMotion()) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
   if (activePointerId !== null) return;
 
   const target = event.target as HTMLElement | null;
-  if (target?.closest('button, a, input, textarea, select')) return;
+  if (target?.closest('button, a, input, textarea, select, video')) return;
 
   if (fromBody && scrollBodyRef.value && scrollBodyRef.value.scrollTop > 0) {
     return;
@@ -300,7 +547,7 @@ function onCardPointerDown(event: PointerEvent, fromBody = false): void {
 }
 
 function onCardPointerMove(event: PointerEvent): void {
-  if (activePointerId !== event.pointerId || isClosing) return;
+  if (activePointerId !== event.pointerId || uiState.modalClosing) return;
 
   const card = cardRef.value;
   const backdrop = backdropRef.value;
@@ -385,6 +632,7 @@ function onCardPointerUp(event: PointerEvent): void {
 }
 
 function onDocumentClick(event: MouseEvent): void {
+  if (uiState.lightboxOpen || uiState.lightboxClosing) return;
   const target = event.target as HTMLElement | null;
   const trigger = target?.closest<HTMLElement>('[data-doc-id]');
   if (!trigger) return;
@@ -393,38 +641,62 @@ function onDocumentClick(event: MouseEvent): void {
   if (!docId) return;
 
   event.preventDefault();
-  openFromTrigger(docId, trigger);
+  openModal(docId, trigger);
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (!isOpen.value) return;
+  if (!isOpen.value || uiState.paletteOpen || uiState.lightboxOpen || uiState.lightboxClosing) {
+    return;
+  }
+  if (event.key === 'Tab') {
+    const focusables = getFocusableInsideCard();
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (event.shiftKey) {
+      if (!active || active === first || !cardRef.value?.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (!active || active === last || !cardRef.value?.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
+    return;
+  }
   if (event.key === 'Escape') {
     event.preventDefault();
     closeToPivot();
-  } else if (event.key === 'ArrowLeft' && !isClosing) {
+  } else if (event.key === 'ArrowLeft' && !uiState.modalClosing) {
     switchEntry(prevEntry.value, true);
-  } else if (event.key === 'ArrowRight' && !isClosing) {
+  } else if (event.key === 'ArrowRight' && !uiState.modalClosing) {
     switchEntry(nextEntry.value, true);
   }
 }
 
 onMounted(() => {
-  document.addEventListener('click', onDocumentClick);
+  if (!props.managed) {
+    document.addEventListener('click', onDocumentClick);
+  }
   document.addEventListener('keydown', onKeyDown);
+
+  if (uiState.modalId !== null && !uiState.modalClosing) {
+    presentedId = uiState.modalId;
+    performOpen(uiState.modalId, uiState.modalTriggerEl);
+  }
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick);
   document.removeEventListener('keydown', onKeyDown);
-  cancelActiveAnimations();
-  resetDragState();
-  document.body.style.overflow = '';
+  cleanupClosedModal(false);
 });
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="isOpen && activeEntry" class="doc-overlay">
+  <Teleport v-if="isOpen && activeEntry" to="body">
+    <div ref="overlayRef" class="doc-overlay" :inert="uiState.lightboxOpen ? true : undefined">
       <div
         ref="backdropRef"
         class="doc-backdrop"
@@ -451,7 +723,7 @@ onBeforeUnmount(() => {
           <div class="doc-card__meta">
             <span class="doc-card__code">
               <span class="doc-card__dot" aria-hidden="true" />
-              {{ activeEntry.code }} // {{ activeEntry.category.toUpperCase() }}
+              {{ activeEntry.code }} // {{ activeEntry.category }}
             </span>
             <span class="doc-card__period">{{ activeEntry.period }} · {{ activeEntry.location }}</span>
           </div>
@@ -463,13 +735,23 @@ onBeforeUnmount(() => {
             aria-label="Close documentation card"
             @click="closeToPivot"
           >
-            &gt; CLOSE [ESC]
+            &gt; Close [esc]
           </button>
+
+          <div
+            class="doc-card__progress"
+            :style="{ transform: `scaleX(${scrollProgress})` }"
+            aria-hidden="true"
+          />
         </header>
 
         <div
           ref="scrollBodyRef"
           class="doc-card__body"
+          tabindex="0"
+          role="region"
+          :aria-label="`${activeEntry.title} documentation details`"
+          @scroll.passive="onBodyScroll"
           @pointerdown="(e) => onCardPointerDown(e, true)"
         >
           <div class="doc-card__hero">
@@ -488,7 +770,7 @@ onBeforeUnmount(() => {
           </div>
 
           <section class="doc-card__section">
-            <h3 class="doc-card__section-title">&gt; VERIFIED IMPACT &amp; DELIVERABLES</h3>
+            <h3 class="doc-card__section-title">&gt; Verified impact &amp; deliverables</h3>
             <ul class="doc-card__list">
               <li v-for="(item, idx) in activeEntry.highlights" :key="idx">
                 <span class="doc-card__bullet" aria-hidden="true">▸</span>
@@ -506,10 +788,93 @@ onBeforeUnmount(() => {
             <p class="doc-card__prose">{{ sec.body }}</p>
           </section>
 
-          <section class="doc-card__section">
-            <h3 class="doc-card__section-title">&gt; DOCUMENTATION ARTIFACTS</h3>
+          <section v-if="externalLinks.length > 0" class="doc-card__section doc-links-section">
+            <h3 class="doc-card__section-title">&gt; Verified links</h3>
+            <div class="doc-links-list">
+              <a
+                v-for="link in externalLinks"
+                :key="link.href"
+                :href="link.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="doc-link-pill"
+              >
+                <span class="doc-link-pill__kind">{{ link.kind }}</span>
+                <span>{{ link.label }}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </section>
+
+          <section v-if="visibleMedia.length > 0" class="doc-card__section doc-media-section">
+            <h3 class="doc-card__section-title">&gt; Live &amp; field media</h3>
+            <div class="doc-media-grid">
+              <figure
+                v-for="item in visibleMedia"
+                :key="item.id"
+                class="doc-media-card"
+              >
+                <button
+                  v-if="item.type === 'image'"
+                  type="button"
+                  class="doc-media-card__trigger"
+                  :aria-label="`Open ${item.title} in full resolution viewer`"
+                  @click="openImageInLightbox(item, $event)"
+                >
+                  <span
+                    class="doc-media-frame"
+                    :style="{ aspectRatio: `${item.width} / ${item.height}` }"
+                  >
+                    <img
+                      :ref="(el) => registerMediaImgRef(item.id, el)"
+                      :src="item.src"
+                      :alt="item.alt"
+                      :width="item.width"
+                      :height="item.height"
+                      loading="lazy"
+                      decoding="async"
+                      class="doc-media-card__img"
+                      :class="{ 'doc-media-card__img--pending': Boolean(pendingMediaIds[item.id]) }"
+                      @load="onMediaImageLoad(item.id)"
+                      @error="onMediaImageLoad(item.id)"
+                    />
+                  </span>
+                  <span class="doc-media-card__expand" aria-hidden="true">
+                    Expand
+                  </span>
+                </button>
+
+                <div
+                  v-else
+                  class="doc-media-frame doc-media-frame--video"
+                  :style="{ aspectRatio: `${item.width} / ${item.height}` }"
+                >
+                  <video
+                    class="doc-media-card__video"
+                    :src="item.src"
+                    :poster="item.posterSrc"
+                    :width="item.width"
+                    :height="item.height"
+                    :aria-label="item.alt"
+                    controls
+                    muted
+                    playsinline
+                    preload="metadata"
+                  />
+                </div>
+
+                <figcaption class="doc-media-card__caption">
+                  <span class="doc-media-card__title">{{ item.title }}</span>
+                  <span class="doc-media-card__desc">{{ item.caption }}</span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section v-if="activeEntry.artifacts.length > 0" class="doc-card__section">
+            <h3 class="doc-card__section-title">&gt; Documentation artifacts</h3>
             <div class="doc-card__artifacts">
-              <div
+              <figure
                 v-for="artifact in activeEntry.artifacts"
                 :key="artifact.label"
                 class="doc-artifact"
@@ -519,24 +884,23 @@ onBeforeUnmount(() => {
                   <span class="doc-artifact__status">{{ artifact.status }}</span>
                 </div>
                 <div class="doc-artifact__canvas">
-                  <span class="doc-artifact__frame-tag">[ PLACEHOLDER // {{ artifact.kind }} ]</span>
-                  <p class="doc-artifact__caption">{{ artifact.caption }}</p>
+                  <ArtifactVisual :diagram-key="artifact.diagramKey" />
                 </div>
-              </div>
+                <figcaption class="doc-artifact__caption">{{ artifact.caption }}</figcaption>
+              </figure>
             </div>
-            <p class="doc-card__placeholder-note">// {{ activeEntry.placeholderNote }}</p>
           </section>
         </div>
 
         <footer class="doc-card__footer">
           <button type="button" class="doc-card__nav-btn" @click="switchEntry(prevEntry)">
-            &lt; PREV: {{ prevEntry?.code }}
+            &lt; Prev: {{ prevEntry?.code }}
           </button>
           <span class="doc-card__counter">
             {{ activeIndex + 1 }} / {{ ALL_ENTRIES.length }}
           </span>
           <button type="button" class="doc-card__nav-btn" @click="switchEntry(nextEntry)">
-            NEXT: {{ nextEntry?.code }} &gt;
+            Next: {{ nextEntry?.code }} &gt;
           </button>
         </footer>
       </div>
@@ -558,7 +922,7 @@ onBeforeUnmount(() => {
 .doc-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.82);
+  background: var(--color-bg-overlay);
   backdrop-filter: blur(4px);
 }
 
@@ -569,25 +933,44 @@ onBeforeUnmount(() => {
   max-height: min(84dvh, 780px);
   display: flex;
   flex-direction: column;
-  background-color: var(--color-device);
-  border: 1px solid var(--color-edge-strong);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-stage);
-  color: var(--color-text);
+  color: var(--color-text-primary);
   overflow: hidden;
   transform-origin: center center;
 }
 
 .doc-card__header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 16px 24px;
-  background-color: var(--color-panel);
-  border-bottom: 1px solid var(--color-edge);
+  background-color: var(--color-bg-raised);
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
   touch-action: none;
   cursor: grab;
+}
+
+.doc-card__progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--color-accent-display);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+:global([dir='rtl']) .doc-card__progress {
+  transform-origin: right center;
+}
+
+.doc-card__progress:dir(rtl) {
+  transform-origin: right center;
 }
 
 .doc-card--dragging .doc-card__header {
@@ -616,14 +999,14 @@ onBeforeUnmount(() => {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-variant-numeric: slashed-zero tabular-nums;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
 }
 
 .doc-card__dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--color-action);
+  background-color: var(--color-accent-display);
 }
 
 .doc-card__period {
@@ -633,12 +1016,12 @@ onBeforeUnmount(() => {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-variant-numeric: slashed-zero tabular-nums;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .doc-card__close {
-  background-color: var(--color-command-fill);
-  color: var(--color-text);
+  background-color: var(--color-accent-solid);
+  color: var(--color-text-on-accent);
   border: 0;
   border-radius: var(--radius-chip);
   padding: 10px 14px;
@@ -650,6 +1033,7 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
   cursor: pointer;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 160ms var(--ease-out),
     transform 160ms var(--ease-out);
@@ -661,7 +1045,7 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .doc-card__close:hover {
-    background-color: var(--color-action);
+    background-color: var(--color-accent-solid-hover);
   }
 }
 
@@ -676,17 +1060,17 @@ onBeforeUnmount(() => {
 }
 
 .doc-card__hero {
-  border-bottom: 1px solid var(--color-edge);
+  border-bottom: 1px solid var(--color-border-subtle);
   padding-bottom: 22px;
 }
 
 .doc-card__badge {
   display: inline-block;
   padding: 5px 12px;
-  border-radius: 6px;
-  background-color: var(--color-blue);
-  background-image: linear-gradient(to right, var(--color-blue), var(--color-mint));
-  color: #000000;
+  border-radius: var(--radius-badge);
+  background-color: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent-subtle-border);
+  color: var(--color-accent-subtle-text);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.3;
@@ -705,7 +1089,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .doc-card__org {
@@ -714,7 +1098,7 @@ onBeforeUnmount(() => {
   font-size: 0.8125rem;
   line-height: 1.45;
   letter-spacing: 0.04em;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
 }
 
 .doc-card__summary {
@@ -722,7 +1106,7 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.65;
-  color: var(--color-rail);
+  color: var(--color-text-secondary);
   max-width: 65ch;
   text-wrap: pretty;
 }
@@ -738,14 +1122,14 @@ onBeforeUnmount(() => {
 
 .doc-card__tag {
   padding: 5px 10px;
-  border-radius: 6px;
-  background-color: var(--color-panel);
-  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-badge);
+  background-color: var(--color-bg-raised);
+  border: 1px solid var(--color-border-subtle);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.35;
   letter-spacing: 0.04em;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .doc-card__section-title {
@@ -756,7 +1140,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .doc-card__list {
@@ -774,13 +1158,13 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.6;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   max-width: 65ch;
   text-wrap: pretty;
 }
 
 .doc-card__bullet {
-  color: var(--color-action);
+  color: var(--color-accent-display);
   flex-shrink: 0;
 }
 
@@ -789,8 +1173,186 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.65;
-  color: var(--color-rail);
+  color: var(--color-text-secondary);
   max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.doc-links-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.doc-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  background-color: var(--color-bg-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.doc-link-pill__kind {
+  color: var(--color-accent-text);
+}
+
+.doc-link-pill:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doc-link-pill:hover {
+    border-color: var(--color-accent-display);
+    color: var(--color-accent-text);
+  }
+}
+
+.doc-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.doc-media-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-bg-canvas);
+  overflow: hidden;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.doc-media-card__trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-canvas);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.doc-media-frame {
+  display: block;
+  width: 100%;
+  background-color: var(--color-bg-canvas);
+  overflow: hidden;
+}
+
+.doc-media-frame--video {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.doc-media-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.doc-media-card__img--pending {
+  opacity: 0;
+  transform: scale(0.985);
+}
+
+.doc-media-card__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: var(--color-bg-canvas);
+}
+
+.doc-media-card__expand {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-badge);
+  background-color: var(--color-bg-raised);
+  border: 1px solid var(--color-border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  pointer-events: none;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doc-media-card__expand {
+    opacity: 0.88;
+  }
+
+  .doc-media-card:has(.doc-media-card__trigger:hover) {
+    border-color: var(--color-accent-display);
+  }
+
+  .doc-media-card__trigger:hover .doc-media-card__expand,
+  .doc-media-card__trigger:focus-visible .doc-media-card__expand {
+    opacity: 1;
+    border-color: var(--color-accent-display);
+    color: var(--color-accent-text);
+  }
+}
+
+.doc-media-card__caption {
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background-color: var(--color-bg-surface);
+  text-align: start;
+}
+
+.doc-media-card__title {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.doc-media-card__desc {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
   text-wrap: pretty;
 }
 
@@ -801,20 +1363,24 @@ onBeforeUnmount(() => {
 }
 
 .doc-artifact {
-  border: 1px dashed rgba(255, 255, 255, 0.24);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-panel);
-  background-color: var(--color-canvas);
+  background-color: var(--color-bg-canvas);
   overflow: hidden;
 }
 
 .doc-artifact__top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background-color: var(--color-panel);
-  border-bottom: 1px solid var(--color-edge);
+  background-color: var(--color-bg-raised);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .doc-artifact__label {
@@ -824,7 +1390,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .doc-artifact__status {
@@ -833,50 +1399,28 @@ onBeforeUnmount(() => {
   line-height: 1.35;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-action-panel);
+  color: var(--color-accent-text);
   white-space: nowrap;
 }
 
 .doc-artifact__canvas {
   position: relative;
-  min-height: 132px;
-  padding: 18px 16px;
-  background-color: #08080a;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.doc-artifact__frame-tag {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-action-panel);
+  padding: 12px;
+  background-color: var(--color-bg-canvas);
 }
 
 .doc-artifact__caption {
-  position: relative;
   margin: 0;
+  padding: 10px 12px 12px;
+  flex: 1 1 auto;
+  background-color: var(--color-bg-surface);
+  border-top: 1px solid var(--color-border-subtle);
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.55;
-  color: var(--color-muted);
-  text-align: center;
+  color: var(--color-text-muted);
+  text-align: start;
   text-wrap: pretty;
-}
-
-.doc-card__placeholder-note {
-  margin: 12px 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  color: var(--color-muted);
 }
 
 .doc-card__footer {
@@ -885,24 +1429,26 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 24px;
-  background-color: var(--color-panel);
-  border-top: 1px solid var(--color-edge);
+  background-color: var(--color-bg-raised);
+  border-top: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
 .doc-card__nav-btn {
   background: transparent;
-  border: 1px solid var(--color-edge);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  min-height: 40px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     border-color 160ms var(--ease-out),
     color 160ms var(--ease-out),
@@ -915,8 +1461,8 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .doc-card__nav-btn:hover {
-    border-color: var(--color-action);
-    color: var(--color-action-panel);
+    border-color: var(--color-accent-display);
+    color: var(--color-accent-text);
   }
 }
 
@@ -926,7 +1472,7 @@ onBeforeUnmount(() => {
   line-height: 1.4;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums slashed-zero;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 640px) {
@@ -960,13 +1506,25 @@ onBeforeUnmount(() => {
   }
 
   .doc-card__close,
-  .doc-card__nav-btn {
+  .doc-card__nav-btn,
+  .doc-link-pill {
     transition-property: background-color, border-color, color;
     transition-duration: 150ms;
   }
 
   .doc-card__close:not(:disabled):active,
-  .doc-card__nav-btn:not(:disabled):active {
+  .doc-card__nav-btn:not(:disabled):active,
+  .doc-link-pill:not(:disabled):active {
+    transform: none;
+  }
+
+  .doc-media-card__img {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+
+  .doc-media-card__img--pending {
+    opacity: 0;
     transform: none;
   }
 }

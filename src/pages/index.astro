@@ -1,7 +1,24 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import DocumentationModal from "../components/DocumentationModal.vue";
-import { LEADERSHIP_ENTRIES, PROFILE, WORK_ENTRIES } from "../data/portfolio";
+import ChapterPreview from "../components/ChapterPreview.astro";
+import PortfolioShell from "../components/PortfolioShell.vue";
+import {
+  ALL_ENTRIES,
+  HERO_ROLES,
+  LEADERSHIP_ENTRIES,
+  PROFILE,
+  WORK_ENTRIES,
+} from "../data/portfolio";
+import { STACK_TOOLS } from "../data/stackIcons";
+import {
+  buildPortfolioMediaMap,
+  scanPublicMediaDirectory,
+} from "../utils/mediaAvailability";
+
+const { heroPortrait, mediaByEntryId } = buildPortfolioMediaMap(
+  ALL_ENTRIES,
+  scanPublicMediaDirectory(),
+);
 
 const heroTiles = [
   {
@@ -9,7 +26,7 @@ const heroTiles = [
     tag: "LDR_01 · 2026",
     title: "MBUGM",
     sub: "140 HB CUP crew",
-    tone: "warm",
+    tone: "steel",
   },
   {
     id: "elibrary-brida",
@@ -30,7 +47,7 @@ const heroTiles = [
     tag: "WRK_04 · ML",
     title: "Linear SVM",
     sub: "98.31% accuracy",
-    tone: "cool",
+    tone: "chalk",
   },
 ];
 
@@ -86,83 +103,260 @@ const shortWorkLabels: Record<string, string> = {
   <section id="top" class="hero-section page-wrap">
     <div class="stage-frame hero-stage">
       <div class="hero-stage__left hero-enter">
-        <h1 class="t-display">
-          Software Engineer and <span class="pink">Organization</span>
+        <h1 class="t-display hero-title">
+          <span class="hero-title__lead">Software Engineer and</span>
+          <span
+            class="hero-role-rotator accent"
+            data-hero-roles={JSON.stringify(HERO_ROLES)}
+          >
+            <span class="hero-role-text" data-hero-role-text>{HERO_ROLES[0]}</span>
+          </span>
         </h1>
 
         <p class="t-label hero-credibility">
-          UGM TRPL &apos;24 · MBUGM chairman 2026
+          UGM TRPL &apos;24 · MBUGM Chairman 2026
         </p>
 
-        <div class="terminal-tip">
-          <p class="terminal-tip__head">&gt; 01 / Stack</p>
-          <p class="terminal-tip__body">
-            Vue.js, Laravel, Docker &amp; UE5. Click any card for docs.
-          </p>
+        <div class="terminal-tip terminal-tip--stack">
+          <div class="terminal-tip__head-row">
+            <p class="terminal-tip__head">&gt; 01 / Stack</p>
+            <span class="stack-active-label" data-stack-active>16 tools</span>
+          </div>
+          <div
+            class="stack-icon-grid"
+            data-stack-grid
+            role="group"
+            aria-label="Technical stack and tools"
+          >
+            {STACK_TOOLS.map((tool) => (
+              <button
+                type="button"
+                class="stack-icon-btn"
+                aria-label={tool.name}
+                data-stack-name={tool.name}
+              >
+                <svg
+                  viewBox={tool.viewBox}
+                  fill="currentColor"
+                  fill-rule={tool.fillRule ?? "nonzero"}
+                  aria-hidden="true"
+                >
+                  {tool.paths.map((d) => (
+                    <path d={d} />
+                  ))}
+                </svg>
+                <span class="stack-tooltip" aria-hidden="true">{tool.name}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <a class="primary-command t-action" href={`mailto:${PROFILE.email}`}>
           <span class="primary-command__dot" aria-hidden="true">
-            ↓
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M8 3.25V12.25M8 12.25L4.5 8.75M8 12.25L11.5 8.75" />
+            </svg>
           </span>
           <span>Email me</span>
         </a>
 
+        <div class="hero-secondary-actions">
+          <button
+            type="button"
+            class="secondary-command t-action"
+            data-copy-email={PROFILE.email}
+            aria-label={`Copy email address ${PROFILE.email}`}
+          >
+            <span class="copy-icon-stack" aria-hidden="true">
+              <svg
+                class="copy-icon copy-icon--idle"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5.5" />
+              </svg>
+              <svg
+                class="copy-icon copy-icon--done"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
+              </svg>
+            </span>
+            <span class="copy-label-stack">
+              <span class="copy-label copy-label--idle">Copy email</span>
+              <span class="copy-label copy-label--done" aria-hidden="true">Copied</span>
+            </span>
+          </button>
+
+          <a
+            class="secondary-command t-action"
+            href={PROFILE.links.cvHref}
+            download={PROFILE.links.cvFilename}
+          >
+            <span>Download CV</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+
         <div class="hero-badges" aria-label="Core context">
-          <div class="compat-badge t-mono-caps">
-            <span class="compat-badge__dot" aria-hidden="true">
-              ▸
-            </span>
-            D4 TRPL · UGM
-          </div>
-          <div class="compat-badge t-mono-caps">
-            <span class="compat-badge__dot" aria-hidden="true">
-              ▸
-            </span>
-            Yogyakarta · ID
-          </div>
+          <span class="meta-badge t-mono-caps">D4 TRPL · UGM</span>
+          <span class="meta-badge t-mono-caps">Yogyakarta · ID</span>
+          <button
+            type="button"
+            class="meta-action t-mono-caps"
+            data-open-palette
+            aria-label="Open quick index (Command or Control plus K)"
+          >
+            ⌘K Index
+          </button>
         </div>
       </div>
 
       <div class="hero-stage__right hero-enter-delay">
         <div class="hero-theater">
-          <div class="plate plate--warm" aria-hidden="true"></div>
-          <div class="plate plate--cool" aria-hidden="true"></div>
+          <div class="plate plate--accent" aria-hidden="true"></div>
+          <div class="plate plate--steel" aria-hidden="true"></div>
 
           <div
             class="hero-device"
             role="region"
             aria-label="Interactive Avirza terminal deck"
+            data-hero-mode="deck"
           >
             <div class="hero-device__bar">
               <span class="hero-device__status">
                 <span class="hero-device__led" aria-hidden="true"></span>
                 AVIRZA_OS
               </span>
-              <span class="hero-device__loc">2026</span>
-            </div>
-
-            <div class="hero-device__intro">
-              <p class="hero-device__name">{PROFILE.name}</p>
-              <p class="hero-device__sub">Select a module to expand docs.</p>
-            </div>
-
-            <div class="hero-device__grid">
-              {heroTiles.map((tile) => (
-                <button
-                  type="button"
-                  class={`device-tile device-tile--${tile.tone} doc-trigger`}
-                  data-doc-id={tile.id}
+              {heroPortrait ? (
+                <div
+                  class="hero-mode-switch"
+                  role="group"
+                  aria-label="Hero card view mode"
                 >
-                  <span class="device-tile__tag">{tile.tag}</span>
-                  <strong class="device-tile__title">{tile.title}</strong>
-                  <span class="device-tile__sub">{tile.sub}</span>
-                </button>
-              ))}
+                  <button
+                    type="button"
+                    class="hero-mode-tab"
+                    data-hero-mode-tab="deck"
+                    aria-pressed="true"
+                  >
+                    Deck
+                  </button>
+                  <button
+                    type="button"
+                    class="hero-mode-tab"
+                    data-hero-mode-tab="photo"
+                    aria-pressed="false"
+                  >
+                    Photo
+                  </button>
+                  <span class="hero-mode-indicator" aria-hidden="true"></span>
+                </div>
+              ) : (
+                <span class="hero-device__loc">2026</span>
+              )}
+            </div>
+
+            <div class="hero-device__stage">
+              <div
+                class="hero-device__panel hero-device__panel--deck"
+                data-hero-panel="deck"
+              >
+                <div class="hero-device__intro">
+                  {heroPortrait ? (
+                    <button
+                      type="button"
+                      class="hero-portrait-thumb"
+                      data-lightbox-hero
+                      aria-label={`Open full resolution portrait of ${PROFILE.name}`}
+                    >
+                      <img
+                        src={heroPortrait.src}
+                        alt={heroPortrait.alt}
+                        width={heroPortrait.width}
+                        height={heroPortrait.height}
+                        loading="eager"
+                        decoding="async"
+                      />
+                    </button>
+                  ) : (
+                    <span class="hero-device__monogram" aria-hidden="true">MA</span>
+                  )}
+                  <div class="hero-device__identity">
+                    <p class="hero-device__name">{PROFILE.name}</p>
+                    <p class="hero-device__sub">Select a module to expand docs.</p>
+                  </div>
+                </div>
+
+                <div class="hero-device__grid">
+                  {heroTiles.map((tile) => (
+                    <button
+                      type="button"
+                      class={`device-tile device-tile--${tile.tone} doc-trigger`}
+                      data-doc-id={tile.id}
+                    >
+                      <span class="device-tile__tag">{tile.tag}</span>
+                      <strong class="device-tile__title">{tile.title}</strong>
+                      <span class="device-tile__sub">{tile.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {heroPortrait && (
+                <div
+                  class="hero-device__panel hero-device__panel--photo"
+                  data-hero-panel="photo"
+                  aria-hidden="true"
+                  inert={true}
+                >
+                  <div class="hero-photo-frame">
+                    <img
+                      class="hero-photo-frame__img"
+                      src={heroPortrait.src}
+                      alt={heroPortrait.alt}
+                      width={heroPortrait.width}
+                      height={heroPortrait.height}
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </div>
+                  <div class="hero-photo-meta">
+                    <p class="hero-photo-caption">{heroPortrait.caption}</p>
+                    <button
+                      type="button"
+                      class="secondary-command hero-photo-expand t-mono-caps"
+                      data-lightbox-hero
+                    >
+                      <span>Fullscreen</span>
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div class="hero-device__footer t-annotation">
-              &gt; Click any card to open docs
+              {heroPortrait
+                ? "> Switch Deck / Photo or click card for docs"
+                : "> Click any card to open docs"}
             </div>
           </div>
         </div>
@@ -177,29 +371,30 @@ const shortWorkLabels: Record<string, string> = {
       <span class="t-annotation rail-hint">&gt; Click role for docs</span>
     </div>
 
-    <div
+    <ul
       class="rail-grid"
-      role="list"
       aria-label="Leadership and organizational roles"
     >
       {LEADERSHIP_ENTRIES.map((role) => {
         const short = shortLeadershipLabels[role.id];
         return (
-          <button
-            type="button"
-            class="rail-cell doc-trigger"
-            data-doc-id={role.id}
-          >
-            <span class="rail-cell__meta">
-              {short?.shortMeta ?? role.period}
-            </span>
-            <strong class="rail-cell__title">
-              {short?.shortTitle ?? role.title}
-            </strong>
-          </button>
+          <li class="rail-grid__item">
+            <button
+              type="button"
+              class="rail-cell doc-trigger"
+              data-doc-id={role.id}
+            >
+              <span class="rail-cell__meta">
+                {short?.shortMeta ?? role.period}
+              </span>
+              <strong class="rail-cell__title">
+                {short?.shortTitle ?? role.title}
+              </strong>
+            </button>
+          </li>
         );
       })}
-    </div>
+    </ul>
   </section>
 
   <!-- 3. ALTERNATING CAPABILITY CHAPTERS -->
@@ -208,7 +403,7 @@ const shortWorkLabels: Record<string, string> = {
     <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Ship real <span class="pink">web</span> systems
+          Ship real <span class="accent">web</span> systems
         </h2>
 
         <div class="terminal-tip">
@@ -224,96 +419,24 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="elibrary-brida"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open web docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="project-tracker"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_02</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Project Tracker</em>
-            <p class="t-panel">Tasks, milestones &amp; team sync.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="elibrary-brida"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_01 · Vue + Laravel</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">eLibrary BRIDA</em>
-            <p class="t-panel">6 user roles, upload &amp; review.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--warm doc-trigger t-card"
-            data-doc-id="elibrary-brida"
-          >
-            <strong>6 user roles</strong>
-            Search, upload &amp; role access.
-          </button>
-        </div>
+        <ChapterPreview discipline="web" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
-    <!-- Chapter 2: Game Development Only (Reversed sides) -->
-    <div class="stage-frame feature-stage feature-stage--reversed">
-      <div class="feature-half feature-half--visual">
-        <div class="collage collage--left">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="balap-liar-ue5"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_03 · Gameplay</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Race AI &amp; Power-Ups</em>
-            <p class="t-panel">Rival pathing, pickups &amp; HUD.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="balap-liar-ue5"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_03 · UE5</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Balap Liar</em>
-            <p class="t-panel">Vehicle controls, physics &amp; chase cam.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--cool doc-trigger t-card"
-            data-doc-id="balap-liar-ue5"
-          >
-            <strong>UE5 + Blueprint</strong>
-            3D racing prototype &amp; HUD.
-          </button>
-        </div>
-      </div>
-
+    <!-- Chapter 2: Game Development Only -->
+    <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Build interactive <span class="pink">game</span> worlds
+          Build interactive <span class="accent">game</span> worlds
         </h2>
 
         <div class="terminal-tip">
@@ -329,10 +452,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="balap-liar-ue5"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open game docs</span>
         </button>
+      </div>
+
+      <div class="feature-half feature-half--visual">
+        <ChapterPreview discipline="game" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
@@ -340,7 +469,7 @@ const shortWorkLabels: Record<string, string> = {
     <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Train accurate <span class="pink">ML</span> classifiers
+          Train accurate <span class="accent">ML</span> classifiers
         </h2>
 
         <div class="terminal-tip">
@@ -356,96 +485,24 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="text-classification-ml"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open ML docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="text-classification-ml"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_04 · Baseline</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Multinomial Naive Bayes</em>
-            <p class="t-panel">Benchmarked on 5,572 Kaggle texts.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="text-classification-ml"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_04 · Linear SVM</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Linear SVM Classifier</em>
-            <p class="t-panel">Highest evaluation accuracy achieved.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--warm doc-trigger t-card"
-            data-doc-id="text-classification-ml"
-          >
-            <strong>98.31% SVM</strong>
-            5,572 Kaggle text messages.
-          </button>
-        </div>
+        <ChapterPreview discipline="ml" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
-    <!-- Chapter 4: Deployment & CI/CD Only (Reversed sides) -->
-    <div class="stage-frame feature-stage feature-stage--reversed">
-      <div class="feature-half feature-half--visual">
-        <div class="collage collage--left">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="laravel-ghcr-cicd"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_05 · GitHub Actions</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Automated GHCR Publish</em>
-            <p class="t-panel">CI workflow builds &amp; pushes images.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="laravel-ghcr-cicd"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">WRK_05 · Docker</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Laravel Container</em>
-            <p class="t-panel">Multi-stage build &amp; non-root runtime.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--silver doc-trigger t-card"
-            data-doc-id="laravel-ghcr-cicd"
-          >
-            <strong>Non-root + health</strong>
-            Hardened GHCR container pipeline.
-          </button>
-        </div>
-      </div>
-
+    <!-- Chapter 4: Deployment & CI/CD Only -->
+    <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Ship reliable <span class="pink">container</span> deployments
+          Ship reliable <span class="accent">container</span> deployments
         </h2>
 
         <div class="terminal-tip">
@@ -461,10 +518,16 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="laravel-ghcr-cicd"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open CI/CD docs</span>
         </button>
+      </div>
+
+      <div class="feature-half feature-half--visual">
+        <ChapterPreview discipline="cicd" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
 
@@ -472,7 +535,7 @@ const shortWorkLabels: Record<string, string> = {
     <div class="stage-frame feature-stage">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Lead cross-division <span class="pink">teams</span>
+          Lead cross-division <span class="accent">teams</span>
         </h2>
 
         <div class="terminal-tip">
@@ -488,89 +551,26 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="mbugm-ketua-umum"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open team docs</span>
         </button>
       </div>
 
       <div class="feature-half feature-half--visual">
-        <div class="collage collage--right">
-          <button
-            type="button"
-            class="collage-panel collage-panel--back doc-trigger"
-            data-doc-id="trpl-ketua-angkatan"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">LDR_03 · TRPL UGM</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">Cohort &amp; HRD Liaison</em>
-            <p class="t-panel">110 TRPL students &amp; ASSETS programs.</p>
-          </button>
-
-          <button
-            type="button"
-            class="collage-panel collage-panel--front doc-trigger"
-            data-doc-id="mbugm-ketua-umum"
-          >
-            <div class="collage-panel__top">
-              <span class="collage-panel__code">LDR_01 · MBUGM 2026</span>
-              <span class="collage-panel__action">▸ Docs</span>
-            </div>
-            <em class="collage-panel__title">HB CUP 2026 &amp; Board</em>
-            <p class="t-panel">8 officers, 5 divisions &amp; 140 crew.</p>
-          </button>
-
-          <button
-            type="button"
-            class="floating-chip floating-chip--cool doc-trigger t-card"
-            data-doc-id="mbugm-wakil-komandan"
-          >
-            <strong>80 members</strong>4 MBUGM training sessions led.
-          </button>
-        </div>
+        <ChapterPreview discipline="teams" mediaByEntryId={mediaByEntryId} />
       </div>
     </div>
   </section>
 
   <!-- 4. QUANTIFIED PROOF THEATER -->
   <section id="proof" class="proof-section page-wrap">
-    <div class="stage-frame feature-stage feature-stage--proof feature-stage--reversed">
-      <div class="feature-half feature-half--visual">
-        <div class="proof-sculpture">
-          <button
-            type="button"
-            class="proof-card proof-card--warm t-card doc-trigger"
-            data-doc-id="mbugm-ketua-umum"
-          >
-            <strong>140 members</strong>
-            HB CUP 2026 production crew.
-          </button>
-
-          <button
-            type="button"
-            class="proof-card proof-card--silver t-card doc-trigger"
-            data-doc-id="text-classification-ml"
-          >
-            <strong>98.31% accuracy</strong>
-            Linear SVM on 5,572 messages.
-          </button>
-
-          <button
-            type="button"
-            class="proof-card proof-card--cool t-card doc-trigger"
-            data-doc-id="osis-sman1"
-          >
-            <strong>415 students</strong>
-            OSIS programs at SMAN 1 Semarang.
-          </button>
-        </div>
-      </div>
-
+    <div class="stage-frame feature-stage feature-stage--proof">
       <div class="feature-half feature-half--text">
         <h2 class="t-display">
-          Lead <span class="pink">140+</span> members to ship
+          Lead <span class="accent">140+</span> members to ship
         </h2>
 
         <div class="terminal-tip">
@@ -586,16 +586,49 @@ const shortWorkLabels: Record<string, string> = {
           data-doc-id="mbugm-ketua-umum"
         >
           <span class="primary-command__dot" aria-hidden="true">
-            ▸
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5.5 4.25L11.75 8L5.5 11.75Z" />
+            </svg>
           </span>
           <span>Open MBUGM docs</span>
         </button>
       </div>
+
+      <div class="feature-half feature-half--visual">
+        <div class="proof-sculpture">
+          <button
+            type="button"
+            class="proof-card proof-card--steel t-card doc-trigger"
+            data-doc-id="mbugm-ketua-umum"
+          >
+            <strong>140 members</strong>
+            HB CUP 2026 production crew.
+          </button>
+
+          <button
+            type="button"
+            class="proof-card proof-card--chalk t-card doc-trigger"
+            data-doc-id="text-classification-ml"
+          >
+            <strong>98.31% accuracy</strong>
+            Linear SVM on 5,572 messages.
+          </button>
+
+          <button
+            type="button"
+            class="proof-card proof-card--obsidian t-card doc-trigger"
+            data-doc-id="osis-sman1"
+          >
+            <strong>415 students</strong>
+            OSIS programs at SMAN 1 Semarang.
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- 5. CLOSING CHARCOAL DIRECTORY -->
-  <footer id="contact" class="directory-section page-wrap">
+  <!-- 5. CLOSING DIRECTORY -->
+  <footer id="contact" slot="footer" class="directory-section page-wrap">
     <div class="directory-panel">
       <div class="directory-top">
         <h2 class="t-label">Stay connected</h2>
@@ -605,16 +638,77 @@ const shortWorkLabels: Record<string, string> = {
       <div class="directory-columns">
         <div class="directory-col">
           <p class="directory-col__head t-mono-caps">&gt; Contact</p>
-          <a class="directory-link" href={`mailto:${PROFILE.email}`}>
-            &gt; {PROFILE.email}
-          </a>
+          <div class="directory-email-row">
+            <a class="directory-link" href={`mailto:${PROFILE.email}`}>
+              &gt; <bdi>{PROFILE.email}</bdi>
+            </a>
+            <button
+              type="button"
+              class="directory-copy-btn t-mono-caps"
+              data-copy-email={PROFILE.email}
+              aria-label={`Copy ${PROFILE.email}`}
+            >
+              <span class="copy-icon-stack" aria-hidden="true">
+                <svg
+                  class="copy-icon copy-icon--idle"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                  <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5.5" />
+                </svg>
+                <svg
+                  class="copy-icon copy-icon--done"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
+                </svg>
+              </span>
+              <span class="copy-label-stack">
+                <span class="copy-label copy-label--idle">Copy</span>
+                <span class="copy-label copy-label--done" aria-hidden="true">Copied</span>
+              </span>
+            </button>
+          </div>
           <a class="directory-link" href={`mailto:${PROFILE.ugmEmail}`}>
-            &gt; {PROFILE.ugmEmail}
+            &gt; <bdi>{PROFILE.ugmEmail}</bdi>
           </a>
           <a class="directory-link" href="tel:+6281215733320">
-            &gt; {PROFILE.phone}
+            &gt; <bdi>{PROFILE.phone}</bdi>
           </a>
           <p class="directory-text">&gt; {PROFILE.location}</p>
+          <a
+            class="directory-link"
+            href={PROFILE.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            &gt; GitHub ↗
+          </a>
+          <a
+            class="directory-link"
+            href={PROFILE.links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            &gt; LinkedIn ↗
+          </a>
+          <a
+            class="directory-link"
+            href={PROFILE.links.cvHref}
+            download={PROFILE.links.cvFilename}
+          >
+            &gt; Download CV ↓
+          </a>
         </div>
 
         <div class="directory-col">
@@ -649,21 +743,6 @@ const shortWorkLabels: Record<string, string> = {
       </div>
 
       <div class="directory-bottom">
-        <div class="directory-actions">
-          <a class="primary-command t-action" href={`mailto:${PROFILE.email}`}>
-            <span class="primary-command__dot" aria-hidden="true">
-              ↓
-            </span>
-            <span>Email me</span>
-          </a>
-          <div class="stack-badges" aria-label="Core technical skills">
-            <span class="stack-badge t-mono-caps">Vue.js</span>
-            <span class="stack-badge t-mono-caps">Laravel</span>
-            <span class="stack-badge t-mono-caps">Docker</span>
-            <span class="stack-badge t-mono-caps">UE5</span>
-          </div>
-        </div>
-
         <p class="directory-legal">
           {PROFILE.languages} · © 2026 {PROFILE.name}
         </p>
@@ -671,9 +750,200 @@ const shortWorkLabels: Record<string, string> = {
     </div>
   </footer>
 
-  <DocumentationModal client:load />
+  <PortfolioShell client:load slot="shell"
+    availableMediaByEntry={mediaByEntryId}
+    heroPortrait={heroPortrait}
+  />
 
   <script>
+    const roleRotator = document.querySelector<HTMLElement>("[data-hero-roles]");
+    const roleTextEl = roleRotator?.querySelector<HTMLElement>("[data-hero-role-text]");
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (roleRotator && roleTextEl) {
+      let roles: string[] = [];
+      try {
+        const parsed = JSON.parse(roleRotator.getAttribute("data-hero-roles") || "[]");
+        if (Array.isArray(parsed) && parsed.length > 1) {
+          roles = parsed.filter((item): item is string => typeof item === "string" && item.length > 0);
+        }
+      } catch {
+        roles = [];
+      }
+
+      if (roles.length > 1) {
+        let roleIdx = 0;
+        let rotateTimer: number | null = null;
+        let swapTimer: number | null = null;
+        let rafId: number | null = null;
+
+        const isPausedOrReduced = () =>
+          reducedMotionQuery.matches ||
+          document.documentElement.getAttribute("data-motion-paused") === "true";
+
+        const clearRoleTimers = () => {
+          if (rotateTimer !== null) {
+            window.clearInterval(rotateTimer);
+            rotateTimer = null;
+          }
+          if (swapTimer !== null) {
+            window.clearTimeout(swapTimer);
+            swapTimer = null;
+          }
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          roleTextEl.removeAttribute("data-state");
+        };
+
+        const stepRole = () => {
+          if (isPausedOrReduced() || document.hidden) return;
+          roleTextEl.setAttribute("data-state", "leaving");
+          if (swapTimer !== null) window.clearTimeout(swapTimer);
+          swapTimer = window.setTimeout(() => {
+            swapTimer = null;
+            if (isPausedOrReduced() || document.hidden) {
+              roleTextEl.removeAttribute("data-state");
+              return;
+            }
+            roleIdx = (roleIdx + 1) % roles.length;
+            roleTextEl.textContent = roles[roleIdx];
+            roleTextEl.setAttribute("data-state", "entering");
+            void roleTextEl.offsetWidth;
+            if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+            }
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              roleTextEl.removeAttribute("data-state");
+            });
+          }, 200);
+        };
+
+        const syncRotationLoop = () => {
+          clearRoleTimers();
+          if (isPausedOrReduced() || document.hidden) return;
+          rotateTimer = window.setInterval(stepRole, 2800);
+        };
+
+        syncRotationLoop();
+        window.addEventListener("avirza:motion-toggle", syncRotationLoop);
+        document.addEventListener("visibilitychange", syncRotationLoop);
+        if (typeof reducedMotionQuery.addEventListener === "function") {
+          reducedMotionQuery.addEventListener("change", syncRotationLoop);
+        }
+      }
+    }
+
+    const stackGrid = document.querySelector<HTMLElement>("[data-stack-grid]");
+    const stackReadout = document.querySelector<HTMLElement>("[data-stack-active]");
+    if (stackGrid) {
+      const defaultReadout = stackReadout?.textContent?.trim() || "16 tools";
+      const iconButtons = Array.from(stackGrid.querySelectorAll<HTMLButtonElement>(".stack-icon-btn"));
+      let warmEnterTimer: number | null = null;
+      let warmLeaveTimer: number | null = null;
+
+      const setActiveReadout = (label: string, activeBtn?: HTMLButtonElement | null) => {
+        if (stackReadout) {
+          stackReadout.textContent = label;
+        }
+        iconButtons.forEach((btn) => {
+          if (activeBtn && btn === activeBtn) {
+            btn.setAttribute("data-active", "true");
+          } else {
+            btn.removeAttribute("data-active");
+          }
+        });
+      };
+
+      const scheduleWarmOn = () => {
+        if (warmLeaveTimer !== null) {
+          window.clearTimeout(warmLeaveTimer);
+          warmLeaveTimer = null;
+        }
+        if (stackGrid.getAttribute("data-stack-warm") === "true" || warmEnterTimer !== null) {
+          return;
+        }
+        warmEnterTimer = window.setTimeout(() => {
+          warmEnterTimer = null;
+          stackGrid.setAttribute("data-stack-warm", "true");
+        }, 150);
+      };
+
+      const scheduleWarmOff = () => {
+        if (warmEnterTimer !== null) {
+          window.clearTimeout(warmEnterTimer);
+          warmEnterTimer = null;
+        }
+        if (warmLeaveTimer !== null) window.clearTimeout(warmLeaveTimer);
+        warmLeaveTimer = window.setTimeout(() => {
+          warmLeaveTimer = null;
+          stackGrid.removeAttribute("data-stack-warm");
+          if (!stackGrid.contains(document.activeElement)) {
+            setActiveReadout(defaultReadout, null);
+          }
+        }, 450);
+      };
+
+      stackGrid.addEventListener("pointerleave", (event) => {
+        if ((event as PointerEvent).pointerType === "touch") return;
+        scheduleWarmOff();
+      });
+
+      iconButtons.forEach((btn) => {
+        const toolName = btn.getAttribute("data-stack-name") || "";
+
+        btn.addEventListener("pointerenter", (event) => {
+          if ((event as PointerEvent).pointerType === "touch") return;
+          scheduleWarmOn();
+          if (toolName) setActiveReadout(toolName, btn);
+        });
+
+        btn.addEventListener("focus", () => {
+          if (toolName) setActiveReadout(toolName, btn);
+        });
+
+        btn.addEventListener("click", () => {
+          if (toolName) setActiveReadout(toolName, btn);
+        });
+      });
+
+      stackGrid.addEventListener("focusout", (event) => {
+        const related = (event as FocusEvent).relatedTarget as Node | null;
+        if (!related || !stackGrid.contains(related)) {
+          if (!stackGrid.matches(":hover")) {
+            setActiveReadout(defaultReadout, null);
+          }
+        }
+      });
+    }
+
+    const heroDevice = document.querySelector<HTMLElement>(".hero-device");
+    const modeTabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-hero-mode-tab]"));
+    const modePanels = Array.from(document.querySelectorAll<HTMLElement>("[data-hero-panel]"));
+
+    if (heroDevice && modeTabs.length > 0 && modePanels.length > 0) {
+      const setHeroMode = (mode: string) => {
+        heroDevice.setAttribute("data-hero-mode", mode);
+        modeTabs.forEach((tab) => {
+          const active = tab.getAttribute("data-hero-mode-tab") === mode;
+          tab.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        modePanels.forEach((panel) => {
+          const active = panel.getAttribute("data-hero-panel") === mode;
+          panel.toggleAttribute("inert", !active);
+          panel.setAttribute("aria-hidden", active ? "false" : "true");
+        });
+      };
+
+      modeTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const nextMode = tab.getAttribute("data-hero-mode-tab");
+          if (nextMode) setHeroMode(nextMode);
+        });
+      });
+    }
     const railGrid = document.querySelector<HTMLElement>(".rail-grid");
     if (
       railGrid &&
@@ -728,6 +998,18 @@ const shortWorkLabels: Record<string, string> = {
         { offset: "0 12px", duration: 2500, delay: 260 },
         { offset: "0 12px", duration: 2400, delay: 520 },
       ];
+      const activeSettleAnims: Animation[] = [];
+
+      const isMotionPaused = () =>
+        document.documentElement.getAttribute("data-motion-paused") === "true";
+
+      window.addEventListener("avirza:motion-toggle", (event) => {
+        const paused = Boolean((event as CustomEvent<{ paused: boolean }>).detail?.paused);
+        activeSettleAnims.forEach((anim) => {
+          if (paused) anim.pause();
+          else anim.play();
+        });
+      });
 
       const enableFloat = (item: HTMLElement) => {
         if (item.isConnected) {
@@ -759,7 +1041,7 @@ const shortWorkLabels: Record<string, string> = {
               const items = Array.from(stack.children) as HTMLElement[];
               items.forEach((item, index) => {
                 const step = layerSteps[index] ?? layerSteps[2];
-                item.animate(
+                const fadeAnim = item.animate(
                   [{ opacity: 0 }, { opacity: 1 }],
                   {
                     duration: 900,
@@ -780,6 +1062,11 @@ const shortWorkLabels: Record<string, string> = {
                     fill: "backwards",
                   },
                 );
+                activeSettleAnims.push(fadeAnim, moveAnim);
+                if (isMotionPaused()) {
+                  fadeAnim.pause();
+                  moveAnim.pause();
+                }
                 moveAnim.finished.then(() => enableFloat(item)).catch(() => {});
               });
             }
@@ -815,31 +1102,61 @@ const shortWorkLabels: Record<string, string> = {
 
   .hero-credibility {
     margin-top: 16px;
-    color: var(--color-rail);
+    color: var(--color-text-secondary);
+  }
+
+  .hero-secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
   }
 
   .hero-badges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 15px;
-    margin-top: 20px;
+    gap: 10px;
+    margin-top: 18px;
   }
 
-  .compat-badge {
-    min-height: 45px;
-    padding: 0 16px;
+  .meta-badge {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    background-color: var(--color-device);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-chip);
-    color: var(--color-text);
+    padding: 4px 10px;
+    background-color: transparent;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-badge);
+    color: var(--color-text-muted);
   }
 
-  .compat-badge__dot {
-    color: var(--color-action);
+  .meta-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 10px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-badge);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .meta-action:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .meta-action:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-accent-text);
+    }
   }
 
   .hero-stage__right {
@@ -868,20 +1185,17 @@ const shortWorkLabels: Record<string, string> = {
     pointer-events: none;
   }
 
-  .plate--warm {
+  .plate--accent {
     top: -22px;
     inset-inline-start: -26px;
-    background: linear-gradient(
-      180deg,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
+    background-color: var(--color-accent-display);
   }
 
-  .plate--cool {
+  .plate--steel {
     bottom: -22px;
     inset-inline-end: -26px;
-    background: linear-gradient(180deg, var(--color-blue), var(--color-mint));
+    background-color: var(--color-bg-steel);
+    border: 1px solid var(--color-border-default);
   }
 
   .hero-device {
@@ -889,8 +1203,8 @@ const shortWorkLabels: Record<string, string> = {
     z-index: 2;
     width: 100%;
     min-height: 540px;
-    background-color: var(--color-device);
-    border: 6px solid var(--color-device-rim);
+    background-color: var(--color-bg-surface);
+    border: 6px solid var(--color-border-default);
     border-radius: var(--radius-device);
     padding: 16px;
     display: flex;
@@ -903,21 +1217,107 @@ const shortWorkLabels: Record<string, string> = {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     font-family: var(--font-mono);
     font-size: 0.75rem;
     line-height: 1.4;
     letter-spacing: 0.08em;
     font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-muted);
-    border-bottom: 1px solid var(--color-edge);
+    color: var(--color-text-muted);
+    border-bottom: 1px solid var(--color-border-subtle);
     padding-bottom: 10px;
+  }
+
+  .hero-mode-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-badge);
+    overflow: hidden;
+  }
+
+  .hero-mode-tab {
+    position: relative;
+    z-index: 1;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 150ms var(--ease-out);
+  }
+
+  .hero-mode-tab[aria-pressed='true'] {
+    color: var(--color-text-primary);
+  }
+
+  .hero-mode-indicator {
+    position: absolute;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 50%;
+    height: 2px;
+    background-color: var(--color-accent-display);
+    pointer-events: none;
+    transition: transform 180ms var(--ease-out);
+  }
+
+  .hero-device[data-hero-mode='photo'] .hero-mode-indicator {
+    transform: translateX(100%);
+  }
+
+  :global([dir='rtl']) .hero-device[data-hero-mode='photo'] .hero-mode-indicator {
+    transform: translateX(-100%);
+  }
+
+  .hero-device__stage {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .hero-device__panel {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .hero-device[data-hero-mode='deck'] .hero-device__panel--photo,
+  .hero-device[data-hero-mode='photo'] .hero-device__panel--deck {
+    opacity: 0;
+    transform: scale(0.985);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .hero-device[data-hero-mode='deck'] .hero-device__panel--deck,
+  .hero-device[data-hero-mode='photo'] .hero-device__panel--photo {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+    visibility: visible;
   }
 
   .hero-device__status {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: var(--color-text);
+    color: var(--color-text-primary);
     font-weight: 700;
   }
 
@@ -925,7 +1325,111 @@ const shortWorkLabels: Record<string, string> = {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: var(--color-action);
+    background-color: var(--color-accent-display);
+  }
+
+  .hero-device__intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-device__monogram {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-chip);
+    background-color: var(--color-bg-raised);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .hero-portrait-thumb {
+    width: 64px;
+    height: 80px;
+    padding: 0;
+    border-radius: var(--radius-chip);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-canvas);
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .hero-portrait-thumb:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hero-portrait-thumb:hover {
+      border-color: var(--color-accent-display);
+    }
+  }
+
+  .hero-portrait-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+
+  .hero-device__identity {
+    min-width: 0;
+  }
+
+  .hero-photo-frame {
+    position: relative;
+    flex: 1;
+    min-height: 280px;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-canvas);
+    overflow: hidden;
+  }
+
+  .hero-photo-frame__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+
+  .hero-photo-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .hero-photo-caption {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+    min-width: 0;
+  }
+
+  .hero-photo-expand {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.6875rem;
+    flex-shrink: 0;
   }
 
   .hero-device__name {
@@ -935,7 +1439,7 @@ const shortWorkLabels: Record<string, string> = {
     line-height: 1.3;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--color-text);
+    color: var(--color-text-primary);
   }
 
   .hero-device__sub {
@@ -943,7 +1447,7 @@ const shortWorkLabels: Record<string, string> = {
     font-family: var(--font-sans);
     font-size: 0.75rem;
     line-height: 1.45;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .hero-device__grid {
@@ -958,32 +1462,28 @@ const shortWorkLabels: Record<string, string> = {
     flex-direction: column;
     justify-content: space-between;
     padding: 14px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background-color: #141416;
-    color: var(--color-text);
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-raised);
+    color: var(--color-text-primary);
   }
 
-  .device-tile--warm {
-    background-color: var(--color-yellow);
-    background-image: linear-gradient(
-      155deg,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
-    color: #000000;
-    border-color: transparent;
+  .device-tile--steel {
+    background-color: var(--color-bg-steel);
+    border-color: var(--color-border-strong);
+    border-inline-start: 3px solid var(--color-accent-display);
+    color: var(--color-text-primary);
   }
 
-  .device-tile--cool {
-    background-color: var(--color-blue);
-    background-image: linear-gradient(
-      155deg,
-      var(--color-blue),
-      var(--color-mint)
-    );
-    color: #000000;
-    border-color: transparent;
+  .device-tile--steel .device-tile__tag,
+  .device-tile--steel .device-tile__sub {
+    color: var(--color-text-secondary);
+  }
+
+  .device-tile--chalk {
+    background-color: var(--color-bg-chalk);
+    border-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse);
   }
 
   .device-tile__tag {
@@ -994,7 +1494,12 @@ const shortWorkLabels: Record<string, string> = {
     letter-spacing: 0.03em;
     text-transform: uppercase;
     font-variant-numeric: slashed-zero tabular-nums;
-    opacity: 0.85;
+    color: var(--color-text-muted);
+  }
+
+  .device-tile--chalk .device-tile__tag,
+  .device-tile--chalk .device-tile__sub {
+    color: var(--color-text-inverse-muted);
   }
 
   .device-tile__title {
@@ -1010,12 +1515,12 @@ const shortWorkLabels: Record<string, string> = {
     font-family: var(--font-sans);
     font-size: 0.75rem;
     line-height: 1.4;
-    opacity: 0.9;
+    color: var(--color-text-muted);
   }
 
   .hero-device__footer {
-    color: var(--color-muted);
-    border-top: 1px solid var(--color-edge);
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border-subtle);
     padding-top: 10px;
     letter-spacing: 0.04em;
   }
@@ -1036,15 +1541,21 @@ const shortWorkLabels: Record<string, string> = {
   }
 
   .rail-hint {
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .rail-grid {
     max-width: var(--container-max);
     margin: 0 auto;
+    padding: 0;
+    list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 14px;
+  }
+
+  .rail-grid__item {
+    display: flex;
   }
 
   .rail-cell {
@@ -1053,10 +1564,11 @@ const shortWorkLabels: Record<string, string> = {
     align-items: flex-start;
     justify-content: center;
     gap: 6px;
+    width: 100%;
     padding: 14px 16px;
     min-height: 82px;
-    background-color: var(--color-device);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-chip);
   }
 
@@ -1067,7 +1579,7 @@ const shortWorkLabels: Record<string, string> = {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-action-panel);
+    color: var(--color-accent-text);
   }
 
   .rail-cell__title {
@@ -1076,13 +1588,11 @@ const shortWorkLabels: Record<string, string> = {
     line-height: 1.25;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--color-rail);
+    color: var(--color-text-secondary);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .device-tile:hover,
-    .collage-panel:hover,
-    .floating-chip:hover,
     .proof-card:hover {
       translate: 0 -3px;
     }
@@ -1092,7 +1602,7 @@ const shortWorkLabels: Record<string, string> = {
     }
 
     .rail-cell:hover .rail-cell__title {
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
   }
 
@@ -1128,71 +1638,15 @@ const shortWorkLabels: Record<string, string> = {
 
   .feature-half--visual {
     position: relative;
-    min-height: 340px;
+    min-height: 360px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .collage {
-    position: relative;
-    width: 100%;
-    max-width: 500px;
-    min-height: 320px;
-  }
-
-  .collage-panel {
-    position: absolute;
-    width: min(330px, 84%);
-    padding: 18px;
-    background-color: var(--color-device);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-panel);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .collage[data-stack-pending='true'] > *,
   .proof-sculpture[data-stack-pending='true'] > * {
     opacity: 0;
     translate: 0 12px;
-  }
-
-  @keyframes float-tilt-right-back {
-    0% {
-      transform: perspective(900px) rotateY(-10deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(-10deg) translate3d(0, -12px, 0);
-    }
-  }
-
-  @keyframes float-tilt-right-front {
-    0% {
-      transform: perspective(900px) rotateY(-8deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(-8deg) translate3d(0, -12px, 0);
-    }
-  }
-
-  @keyframes float-tilt-left-back {
-    0% {
-      transform: perspective(900px) rotateY(10deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(10deg) translate3d(0, -12px, 0);
-    }
-  }
-
-  @keyframes float-tilt-left-front {
-    0% {
-      transform: perspective(900px) rotateY(8deg) translate3d(0, 0, 0);
-    }
-    100% {
-      transform: perspective(900px) rotateY(8deg) translate3d(0, -12px, 0);
-    }
   }
 
   @keyframes float-chip {
@@ -1202,123 +1656,6 @@ const shortWorkLabels: Record<string, string> = {
     100% {
       transform: translate3d(0, -12px, 0);
     }
-  }
-
-  .collage--right .collage-panel--back {
-    top: 8px;
-    inset-inline-start: 0;
-    transform: perspective(900px) rotateY(-10deg);
-  }
-
-  .collage--right .collage-panel--front {
-    top: 104px;
-    inset-inline-end: -14px;
-    border-color: rgba(255, 255, 255, 0.34);
-    transform: perspective(900px) rotateY(-8deg);
-    z-index: 2;
-  }
-
-  .collage--left .collage-panel--back {
-    top: 8px;
-    inset-inline-end: 0;
-    transform: perspective(900px) rotateY(10deg);
-  }
-
-  .collage--left .collage-panel--front {
-    top: 104px;
-    inset-inline-start: -14px;
-    border-color: rgba(255, 255, 255, 0.34);
-    transform: perspective(900px) rotateY(8deg);
-    z-index: 2;
-  }
-
-  .collage-panel__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .collage-panel__code {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums slashed-zero;
-    color: var(--color-muted);
-  }
-
-  .collage-panel__action {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-action-panel);
-  }
-
-  .collage-panel__title {
-    font-family: var(--font-display);
-    font-style: normal;
-    font-size: 1.125rem;
-    line-height: 1.2;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--color-text);
-  }
-
-  .collage-panel p {
-    margin: 0;
-    color: var(--color-muted);
-  }
-
-  .floating-chip {
-    position: absolute;
-    top: 204px;
-    width: 260px;
-    max-width: 82%;
-    padding: 15px 18px;
-    border: 0;
-    border-radius: var(--radius-chip);
-    color: #000000;
-    z-index: 3;
-  }
-
-  .collage--right .floating-chip {
-    inset-inline-start: 16px;
-  }
-
-  .collage--left .floating-chip {
-    inset-inline-end: 16px;
-  }
-
-  .floating-chip--warm {
-    background-color: var(--color-yellow);
-    background-image: linear-gradient(
-      to right,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
-  }
-
-  .floating-chip--cool {
-    background-color: var(--color-blue);
-    background-image: linear-gradient(
-      to right,
-      var(--color-blue),
-      var(--color-mint)
-    );
-  }
-
-  .floating-chip--silver {
-    background-color: var(--color-silver);
-    background-image: linear-gradient(
-      to right,
-      var(--color-silver),
-      var(--color-text)
-    );
   }
 
   /* 4. QUANTIFIED PROOF THEATER */
@@ -1336,91 +1673,74 @@ const shortWorkLabels: Record<string, string> = {
     justify-content: center;
     gap: 16px;
     transform: perspective(900px) rotateX(10deg) rotateY(-10deg);
-    margin-inline-start: -24px;
+    margin-inline-end: -14px;
   }
 
   .proof-card {
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-chip);
     padding: 16px 20px;
-    color: #000000;
   }
 
-  .proof-card--warm {
+  .proof-card--steel {
     width: min(276px, 100%);
-    background-color: var(--color-yellow);
-    background-image: linear-gradient(
-      to right,
-      var(--color-yellow),
-      var(--color-magenta)
-    );
+    background-color: var(--color-bg-steel);
+    border-color: var(--color-border-strong);
+    border-inline-start: 3px solid var(--color-accent-display);
+    color: var(--color-text-secondary);
   }
 
-  .proof-card--silver {
+  .proof-card--steel strong {
+    color: var(--color-text-primary);
+  }
+
+  .proof-card--chalk {
     width: min(327px, 100%);
     align-self: center;
-    background-color: var(--color-silver);
-    background-image: linear-gradient(
-      to right,
-      var(--color-silver),
-      var(--color-text)
-    );
+    background-color: var(--color-bg-chalk);
+    border-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse-muted);
     z-index: 2;
   }
 
-  .proof-card--cool {
+  .proof-card--chalk strong {
+    color: var(--color-text-inverse);
+  }
+
+  .proof-card--obsidian {
     width: min(366px, 100%);
     align-self: flex-end;
-    background-color: var(--color-blue);
-    background-image: linear-gradient(
-      to right,
-      var(--color-blue),
-      var(--color-mint)
-    );
+    background-color: var(--color-bg-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
   }
 
-  .collage--right .collage-panel--back[data-floating='true'] {
-    animation: float-tilt-right-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  .proof-card--obsidian strong {
+    color: var(--color-text-primary);
   }
 
-  .collage--right .collage-panel--front[data-floating='true'] {
-    animation: float-tilt-right-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .collage--left .collage-panel--back[data-floating='true'] {
-    animation: float-tilt-left-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .collage--left .collage-panel--front[data-floating='true'] {
-    animation: float-tilt-left-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .floating-chip[data-floating='true'] {
-    animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  }
-
-  .proof-card--warm[data-floating='true'] {
+  .proof-card--steel[data-floating='true'] {
     animation: float-chip 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  .proof-card--silver[data-floating='true'] {
+  .proof-card--chalk[data-floating='true'] {
     animation: float-chip 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
-  .proof-card--cool[data-floating='true'] {
+  .proof-card--obsidian[data-floating='true'] {
     animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
   }
 
+  :global(html[data-motion-paused='true']) .proof-card[data-floating='true'] {
+    animation-play-state: paused !important;
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    .collage .collage-panel[data-floating='true']:hover,
-    .floating-chip[data-floating='true']:hover,
     .proof-card[data-floating='true']:hover {
       animation-play-state: paused;
     }
   }
 
-  .collage .collage-panel[data-floating='true']:focus-visible,
-  .floating-chip[data-floating='true']:focus-visible,
   .proof-card[data-floating='true']:focus-visible {
     animation-play-state: paused;
   }
@@ -1434,7 +1754,8 @@ const shortWorkLabels: Record<string, string> = {
   .directory-panel {
     max-width: var(--container-max);
     margin: 0 auto;
-    background-color: var(--color-panel);
+    background-color: var(--color-bg-raised);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-stage);
     padding: 35px 30px;
   }
@@ -1455,7 +1776,7 @@ const shortWorkLabels: Record<string, string> = {
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 
   .directory-columns {
@@ -1473,48 +1794,110 @@ const shortWorkLabels: Record<string, string> = {
 
   .directory-col__head {
     margin: 0 0 4px;
-    color: var(--color-muted);
+    color: var(--color-text-muted);
+  }
+
+  .directory-email-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    width: 100%;
+  }
+
+  .directory-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-badge);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .directory-copy-btn:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .directory-copy-btn:hover {
+      border-color: var(--color-accent-display);
+      color: var(--color-accent-text);
+    }
   }
 
   .directory-link,
   .directory-text,
   .directory-btn {
     margin: 0;
-    padding: 4px 0;
+    padding: 6px 0;
     background: transparent;
     border: 0;
     font-family: var(--font-sans);
     font-size: 0.875rem;
     line-height: 1.5;
-    color: var(--color-text);
+    color: var(--color-text-primary);
     text-align: start;
     overflow-wrap: anywhere;
     letter-spacing: 0;
-    transform-origin: left center;
+    transform-origin: inline-start center;
+    -webkit-tap-highlight-color: transparent;
     transition:
       color 160ms var(--ease-out),
-      scale 140ms var(--ease-out);
+      scale 160ms var(--ease-out);
   }
 
   .directory-link:active,
-  .directory-btn:active {
-    scale: 0.98;
+  .directory-btn:not(:disabled):active {
+    scale: 0.97;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .meta-action,
+    .directory-copy-btn,
     .directory-link,
     .directory-btn {
-      transition-property: color;
+      transition-property: border-color, color;
       transition-duration: 150ms;
     }
 
+    .meta-action:not(:disabled):active,
+    .directory-copy-btn:not(:disabled):active,
     .directory-link:active,
     .directory-btn:active {
+      transform: none;
       scale: 1;
     }
 
-    .collage-panel,
-    .floating-chip,
+    .hero-mode-indicator {
+      transition: none;
+    }
+
+    .hero-device__panel {
+      transition-property: opacity;
+    }
+
+    .hero-device[data-hero-mode='deck'] .hero-device__panel--photo,
+    .hero-device[data-hero-mode='photo'] .hero-device__panel--deck {
+      transform: none;
+    }
+
+    .hero-portrait-thumb {
+      transition-property: border-color;
+    }
+
+    .hero-portrait-thumb:not(:disabled):active {
+      transform: none;
+    }
+
     .proof-card {
       animation: none !important;
     }
@@ -1523,44 +1906,17 @@ const shortWorkLabels: Record<string, string> = {
   @media (hover: hover) and (pointer: fine) {
     .directory-link:hover,
     .directory-btn:hover {
-      color: var(--color-action-panel);
+      color: var(--color-accent-text);
     }
   }
 
   .directory-bottom {
-    margin-top: 42px;
-    padding-top: 24px;
-    border-top: 1px solid var(--color-edge);
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border-subtle);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-  }
-
-  .directory-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 15px;
-  }
-
-  .stack-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .stack-badge {
-    display: inline-flex;
-    align-items: center;
-    min-height: 45px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-chip);
-    background-color: var(--color-device);
-    color: var(--color-rail);
   }
 
   .directory-legal {
@@ -1568,7 +1924,7 @@ const shortWorkLabels: Record<string, string> = {
     font-family: var(--font-sans);
     font-size: 0.8125rem;
     line-height: 1.55;
-    color: var(--color-rail);
+    color: var(--color-text-secondary);
     letter-spacing: 0;
   }
 
@@ -1585,12 +1941,8 @@ const shortWorkLabels: Record<string, string> = {
       margin-top: 90px;
     }
 
-    .feature-stage--reversed {
-      flex-direction: column-reverse;
-    }
-
     .proof-sculpture {
-      margin-inline-start: 0;
+      margin-inline-end: 0;
       transform: none;
     }
 
@@ -1629,29 +1981,9 @@ const shortWorkLabels: Record<string, string> = {
       min-height: auto;
     }
 
-    .collage {
-      min-height: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .collage-panel,
-    .floating-chip {
-      position: static;
-      width: 100%;
-      max-width: 100%;
-      transform: none !important;
-    }
-
     .proof-card {
       width: 100%;
       align-self: stretch;
-    }
-
-    .collage-panel,
-    .floating-chip,
-    .proof-card {
       animation: none !important;
     }
 

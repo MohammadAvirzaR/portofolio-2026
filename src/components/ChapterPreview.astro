@@ -1,0 +1,1422 @@
+---
+import type { DocumentationMediaItem } from '../data/portfolio';
+
+interface Props {
+  discipline: 'web' | 'game' | 'ml' | 'cicd' | 'teams';
+  mediaByEntryId?: Record<string, DocumentationMediaItem[]>;
+}
+
+const { discipline, mediaByEntryId = {} } = Astro.props;
+
+const DISCIPLINE_TRIGGERS: Record<
+  Props['discipline'],
+  { back: string; front: string; chip: string }
+> = {
+  web: { back: 'project-tracker', front: 'elibrary-brida', chip: 'elibrary-brida' },
+  game: { back: 'balap-liar-ue5', front: 'balap-liar-ue5', chip: 'balap-liar-ue5' },
+  ml: { back: 'text-classification-ml', front: 'text-classification-ml', chip: 'text-classification-ml' },
+  cicd: { back: 'laravel-ghcr-cicd', front: 'laravel-ghcr-cicd', chip: 'laravel-ghcr-cicd' },
+  teams: { back: 'trpl-ketua-angkatan', front: 'mbugm-ketua-umum', chip: 'mbugm-wakil-komandan' },
+};
+
+function getPeekImages(entryId: string): DocumentationMediaItem[] {
+  return (mediaByEntryId[entryId] ?? [])
+    .filter((item) => item.type === 'image')
+    .slice(0, 3);
+}
+
+function hasVideoClip(entryId: string): boolean {
+  return (mediaByEntryId[entryId] ?? []).some((item) => item.type === 'video');
+}
+
+const triggerIds = DISCIPLINE_TRIGGERS[discipline];
+const backPeeks = getPeekImages(triggerIds.back);
+const frontPeeks = getPeekImages(triggerIds.front);
+const chipPeeks = getPeekImages(triggerIds.chip);
+const backHasClip = hasVideoClip(triggerIds.back);
+const frontHasClip = hasVideoClip(triggerIds.front);
+
+const webRbacRoles = [
+  { role: 'Role 01', perm: 'Search', admin: false },
+  { role: 'Role 02', perm: 'Download', admin: false },
+  { role: 'Role 03', perm: 'Upload', admin: false },
+  { role: 'Role 04', perm: 'Review', admin: false },
+  { role: 'Role 05', perm: 'Users', admin: false },
+  { role: 'Role 06', perm: 'RBAC', admin: true },
+] as const;
+
+const trackerStates = [
+  { name: 'Tasks', tag: 'Assigned', tone: 'steel' },
+  { name: 'Milestones', tag: 'Active', tone: 'accent' },
+  { name: 'Sync', tag: 'Rollup', tone: 'chalk' },
+] as const;
+
+const ue5Modules = [
+  { title: 'Vehicle', sub: 'Control' },
+  { title: 'Camera', sub: 'Chase rig' },
+  { title: 'Physics', sub: 'Handling' },
+  { title: 'HUD', sub: 'Telemetry' },
+] as const;
+---
+
+<div class="collage collage--right">
+  {discipline === 'web' && (
+    <>
+      <button
+        type="button"
+        class={`collage-panel collage-panel--back doc-trigger ${backPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="project-tracker"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_02 · TRACKER</span>
+          <span class="collage-panel__action">
+            {backHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">Project Tracker</em>
+        <span class="mini-rows" aria-hidden="true">
+          {trackerStates.map((row) => (
+            <span class={`mini-row mini-row--${row.tone}`}>
+              <span class="mini-row__label">{row.name}</span>
+              <span class="mini-row__bar" />
+              <span class="mini-row__tag">{row.tag}</span>
+            </span>
+          ))}
+        </span>
+        <span class="t-panel collage-panel__desc">Tasks, milestones &amp; team sync.</span>
+        {backPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {backPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`collage-panel collage-panel--front doc-trigger ${frontPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="elibrary-brida"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_01 · VUE + LARAVEL</span>
+          <span class="collage-panel__action">
+            {frontHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">eLibrary BRIDA</em>
+        <span class="rbac-grid" aria-hidden="true">
+          {webRbacRoles.map((item) => (
+            <span class={`rbac-tile ${item.admin ? 'rbac-tile--accent' : ''}`}>
+              <span class="rbac-tile__role">{item.role}</span>
+              <span class="rbac-tile__perm">{item.perm}</span>
+            </span>
+          ))}
+        </span>
+        {frontPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {frontPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`floating-chip floating-chip--chalk doc-trigger t-card ${chipPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="elibrary-brida"
+      >
+        <strong>6 user roles</strong>
+        Search, upload &amp; role access.
+        {chipPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {chipPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+    </>
+  )}
+
+  {discipline === 'game' && (
+    <>
+      <button
+        type="button"
+        class={`collage-panel collage-panel--back doc-trigger ${backPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="balap-liar-ue5"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_03 · BLUEPRINT</span>
+          <span class="collage-panel__action">
+            {backHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">Blueprint Pipeline</em>
+        <svg class="bp-chain-svg" viewBox="0 0 284 36" aria-hidden="true">
+          <rect class="svg-node" x="1" y="5" width="60" height="26" rx="4" />
+          <text class="svg-text" x="31" y="21" text-anchor="middle">Control</text>
+          <line class="svg-wire" x1="61" y1="18" x2="69" y2="18" />
+          <polygon class="svg-arrow" points="67,15 72,18 67,21" />
+
+          <rect class="svg-node" x="72" y="5" width="60" height="26" rx="4" />
+          <text class="svg-text" x="102" y="21" text-anchor="middle">Physics</text>
+          <line class="svg-wire" x1="132" y1="18" x2="140" y2="18" />
+          <polygon class="svg-arrow" points="138,15 143,18 138,21" />
+
+          <rect class="svg-node" x="143" y="5" width="48" height="26" rx="4" />
+          <text class="svg-text" x="167" y="21" text-anchor="middle">AI</text>
+          <line class="svg-wire-red" x1="191" y1="18" x2="199" y2="18" />
+          <polygon class="svg-arrow-red" points="197,15 202,18 197,21" />
+
+          <rect class="svg-node-red" x="202" y="5" width="81" height="26" rx="4" />
+          <text class="svg-text-accent" x="242.5" y="21" text-anchor="middle">Power-Ups</text>
+        </svg>
+        <span class="t-panel collage-panel__desc">Rival pathing, pickups &amp; boost flow.</span>
+        {backPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {backPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`collage-panel collage-panel--front doc-trigger ${frontPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="balap-liar-ue5"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_03 · UE5</span>
+          <span class="collage-panel__action">
+            {frontHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">Balap Liar</em>
+        <span class="hud-frame" aria-hidden="true">
+          <span class="hud-frame__head">
+            <span class="hud-dot" />
+            <span>UE5 TELEMETRY FRAME</span>
+          </span>
+          <span class="hud-grid">
+            {ue5Modules.map((mod) => (
+              <span class="hud-cell">
+                <span class="hud-cell__title">{mod.title}</span>
+                <span class="hud-cell__sub">{mod.sub}</span>
+              </span>
+            ))}
+          </span>
+        </span>
+        {frontPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {frontPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`floating-chip floating-chip--steel doc-trigger t-card ${chipPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="balap-liar-ue5"
+      >
+        <strong>UE5 + Blueprint</strong>
+        3D racing prototype &amp; HUD.
+        {chipPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {chipPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+    </>
+  )}
+
+  {discipline === 'ml' && (
+    <>
+      <button
+        type="button"
+        class={`collage-panel collage-panel--back doc-trigger ${backPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="text-classification-ml"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_04 · CORPUS</span>
+          <span class="collage-panel__action">
+            {backHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">Kaggle Text Corpus</em>
+        <span class="corpus-strip" aria-hidden="true">
+          <span class="corpus-pill corpus-pill--strong">5,572 Kaggle messages</span>
+          <span class="corpus-pill">NB vs SVM</span>
+        </span>
+        <span class="t-panel collage-panel__desc">Preprocess, vectorize &amp; split.</span>
+        {backPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {backPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`collage-panel collage-panel--front doc-trigger ${frontPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="text-classification-ml"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_04 · BENCHMARK</span>
+          <span class="collage-panel__action">
+            {frontHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">Linear SVM Classifier</em>
+        <span class="ml-bars" aria-hidden="true">
+          <span class="ml-bar-row">
+            <span class="ml-bar-head">
+              <span class="ml-bar-name ml-bar-name--win">Linear SVM</span>
+              <span class="ml-bar-metric">98.31%</span>
+            </span>
+            <span class="ml-track">
+              <span class="ml-fill ml-fill--svm" />
+            </span>
+          </span>
+          <span class="ml-bar-row">
+            <span class="ml-bar-head">
+              <span class="ml-bar-name">Multinomial Naive Bayes</span>
+              <span class="ml-bar-baseline">Baseline</span>
+            </span>
+            <span class="ml-track">
+              <span class="ml-fill ml-fill--nb" />
+            </span>
+          </span>
+        </span>
+        {frontPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {frontPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`floating-chip floating-chip--chalk doc-trigger t-card ${chipPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="text-classification-ml"
+      >
+        <strong>98.31% SVM</strong>
+        5,572 Kaggle text messages.
+        {chipPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {chipPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+    </>
+  )}
+
+  {discipline === 'cicd' && (
+    <>
+      <button
+        type="button"
+        class={`collage-panel collage-panel--back doc-trigger ${backPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="laravel-ghcr-cicd"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_05 · PIPELINE</span>
+          <span class="collage-panel__action">
+            {backHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">GitHub Actions → GHCR</em>
+        <span class="pipe-strip" aria-hidden="true">
+          <span class="pipe-step">Push</span>
+          <span class="pipe-arrow">→</span>
+          <span class="pipe-step">Build</span>
+          <span class="pipe-arrow">→</span>
+          <span class="pipe-step pipe-step--end">GHCR</span>
+        </span>
+        <span class="t-panel collage-panel__desc">Automated container builds &amp; registry push.</span>
+        {backPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {backPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`collage-panel collage-panel--front doc-trigger ${frontPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="laravel-ghcr-cicd"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">WRK_05 · DOCKERFILE</span>
+          <span class="collage-panel__action">
+            {frontHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">Laravel Container</em>
+        <span class="docker-stack" aria-hidden="true">
+          <span class="docker-layer">
+            <span class="docker-layer__stage">Stage 1: Build</span>
+            <span class="docker-layer__detail">Multi-stage</span>
+          </span>
+          <span class="docker-layer docker-layer--runtime">
+            <span class="docker-layer__stage">Stage 2: Non-Root</span>
+            <span class="health-pill">
+              <span class="health-pill__dot" />
+              <span>HEALTHCHECK OK</span>
+            </span>
+          </span>
+        </span>
+        {frontPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {frontPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`floating-chip floating-chip--steel doc-trigger t-card ${chipPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="laravel-ghcr-cicd"
+      >
+        <strong>Non-root + health</strong>
+        Hardened GHCR container pipeline.
+        {chipPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {chipPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+    </>
+  )}
+
+  {discipline === 'teams' && (
+    <>
+      <button
+        type="button"
+        class={`collage-panel collage-panel--back doc-trigger ${backPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="trpl-ketua-angkatan"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">LDR_03 · TRPL UGM</span>
+          <span class="collage-panel__action">
+            {backHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">110 TRPL Cohort Liaison</em>
+        <span class="pipe-strip" aria-hidden="true">
+          <span class="pipe-step">Cohort</span>
+          <span class="pipe-arrow">↔</span>
+          <span class="pipe-step">Faculty</span>
+          <span class="pipe-arrow">↔</span>
+          <span class="pipe-step pipe-step--end">ASSETS</span>
+        </span>
+        <span class="t-panel collage-panel__desc">Academic bridge &amp; HRD programs.</span>
+        {backPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {backPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`collage-panel collage-panel--front doc-trigger ${frontPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="mbugm-ketua-umum"
+      >
+        <span class="collage-panel__top">
+          <span class="collage-panel__code">LDR_01 · MBUGM 2026</span>
+          <span class="collage-panel__action">
+            {frontHasClip && <span class="collage-panel__clip-badge">▶ Clip</span>}
+            <span>▸ Docs</span>
+          </span>
+        </span>
+        <em class="collage-panel__title">MBUGM 2026 Command</em>
+        <span class="cmd-nodes" aria-hidden="true">
+          <span class="cmd-node">
+            <span class="cmd-node__label">8 Daily Officers</span>
+            <span class="cmd-node__meta">Executive</span>
+          </span>
+          <span class="cmd-node">
+            <span class="cmd-node__label">5 Divisions (~30)</span>
+            <span class="cmd-node__meta">Operations</span>
+          </span>
+          <span class="cmd-node cmd-node--accent">
+            <span class="cmd-node__label">HB CUP 2026: 140 Crew</span>
+            <span class="cmd-node__meta">80P + 60O</span>
+          </span>
+        </span>
+        {frontPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {frontPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        class={`floating-chip floating-chip--chalk doc-trigger t-card ${chipPeeks.length > 0 ? 'doc-trigger--has-peek' : ''}`}
+        data-doc-id="mbugm-wakil-komandan"
+      >
+        <strong>80 members</strong>
+        4 MBUGM training sessions led.
+        {chipPeeks.length > 0 && (
+          <span class="hover-peek-fan" aria-hidden="true">
+            {chipPeeks.map((img, idx) => (
+              <span class="hover-peek-card" style={`--peek-idx: ${idx}`}>
+                <img
+                  src={img.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={img.width}
+                  height={img.height}
+                />
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+    </>
+  )}
+</div>
+
+<style>
+  .collage {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    min-height: 364px;
+  }
+
+  .collage-panel {
+    position: absolute;
+    padding: 16px 18px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-panel);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .collage:global([data-stack-pending='true']) > * {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  @keyframes float-tilt-right-back {
+    0% {
+      transform: perspective(900px) rotateY(-10deg) translate3d(0, 0, 0);
+    }
+    100% {
+      transform: perspective(900px) rotateY(-10deg) translate3d(0, -12px, 0);
+    }
+  }
+
+  @keyframes float-tilt-right-front {
+    0% {
+      transform: perspective(900px) rotateY(-8deg) translate3d(0, 0, 0);
+    }
+    100% {
+      transform: perspective(900px) rotateY(-8deg) translate3d(0, -12px, 0);
+    }
+  }
+
+  @keyframes float-chip {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(0, -12px, 0);
+    }
+  }
+
+  .collage--right .collage-panel--back {
+    top: 0;
+    inset-inline-start: 0;
+    width: min(326px, 84%);
+    transform: perspective(900px) rotateY(-10deg);
+    z-index: 1;
+  }
+
+  .collage--right .collage-panel--front {
+    top: 94px;
+    inset-inline-end: -14px;
+    width: min(344px, 88%);
+    background-color: var(--color-bg-raised);
+    border-color: var(--color-text-muted);
+    transform: perspective(900px) rotateY(-8deg);
+    z-index: 2;
+  }
+
+  .collage-panel__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .collage-panel__code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--color-text-muted);
+  }
+
+  .collage-panel__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent-text);
+    white-space: nowrap;
+  }
+
+  .collage-panel__clip-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: var(--radius-badge);
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* 1:1 editorial hover-peek fan (pointer: fine only; hidden on touch & <= 640px) */
+  .hover-peek-fan {
+    --peek-dir: 1;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  :global([dir='rtl']) .hover-peek-fan {
+    --peek-dir: -1;
+  }
+
+  .hover-peek-card {
+    position: absolute;
+    width: 88px;
+    height: 88px;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-bg-surface);
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    --peek-x: 0px;
+    --peek-y: 0px;
+    --peek-rot: 0deg;
+    transform: translate3d(0, 6px, 0) scale(0.9) rotate(var(--peek-rot));
+    transition:
+      transform 140ms var(--ease-out) 0ms,
+      opacity 140ms var(--ease-out) 0ms;
+  }
+
+  .hover-peek-card:nth-child(1) {
+    top: 4px;
+    inset-inline-start: 10px;
+    --peek-x: -28px;
+    --peek-y: -58px;
+    --peek-rot: -5deg;
+  }
+
+  .hover-peek-card:nth-child(2) {
+    top: 4px;
+    inset-inline-end: 10px;
+    --peek-x: 20px;
+    --peek-y: -54px;
+    --peek-rot: 4deg;
+  }
+
+  .hover-peek-card:nth-child(3) {
+    bottom: 4px;
+    inset-inline-end: 14px;
+    --peek-x: 18px;
+    --peek-y: 52px;
+    --peek-rot: -2deg;
+  }
+
+  .hover-peek-card img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+    filter: brightness(0.94) contrast(1.05);
+  }
+
+  .collage-panel__title {
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-text-primary);
+  }
+
+  .collage-panel__desc {
+    color: var(--color-text-muted);
+  }
+
+  .floating-chip {
+    position: absolute;
+    top: 254px;
+    inset-inline-start: 12px;
+    width: 254px;
+    max-width: 82%;
+    padding: 14px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-chip);
+    z-index: 3;
+  }
+
+  .floating-chip--steel {
+    background-color: var(--color-bg-steel);
+    border-color: var(--color-border-strong);
+    border-inline-start: 3px solid var(--color-accent-display);
+    color: var(--color-text-secondary);
+  }
+
+  .floating-chip--steel strong {
+    color: var(--color-text-primary);
+  }
+
+  .floating-chip--chalk {
+    background-color: var(--color-bg-chalk);
+    border-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse-muted);
+  }
+
+  .floating-chip--chalk strong {
+    color: var(--color-text-inverse);
+  }
+
+  /* Bespoke discipline mini-UI elements (strictly flat + CV-verified) */
+  .mini-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .mini-row {
+    display: grid;
+    grid-template-columns: 68px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-badge);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+
+  .mini-row__label {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+
+  .mini-row__bar {
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--color-bg-steel);
+  }
+
+  .mini-row--accent .mini-row__bar {
+    background-color: var(--color-accent-display);
+  }
+
+  .mini-row--chalk .mini-row__bar {
+    background-color: var(--color-bg-chalk);
+  }
+
+  .mini-row__tag {
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+  }
+
+  .rbac-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .rbac-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 8px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-badge);
+  }
+
+  .rbac-tile--accent {
+    background-color: var(--color-accent-subtle);
+    border-color: var(--color-accent-subtle-border);
+  }
+
+  .rbac-tile__role {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .rbac-tile--accent .rbac-tile__role {
+    color: var(--color-accent-subtle-text);
+  }
+
+  .rbac-tile__perm {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  /* Game: Blueprint SVG chain & UE5 Telemetry HUD */
+  .bp-chain-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .svg-node {
+    fill: var(--color-bg-canvas);
+    stroke: var(--color-border-default);
+    stroke-width: 1;
+  }
+
+  .svg-node-red {
+    fill: var(--color-accent-subtle);
+    stroke: var(--color-accent-display);
+    stroke-width: 1;
+  }
+
+  .svg-wire {
+    stroke: var(--color-border-strong);
+    stroke-width: 1.2;
+  }
+
+  .svg-wire-red {
+    stroke: var(--color-accent-display);
+    stroke-width: 1.2;
+  }
+
+  .svg-arrow {
+    fill: var(--color-border-strong);
+  }
+
+  .svg-arrow-red {
+    fill: var(--color-accent-display);
+  }
+
+  .svg-text {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    fill: var(--color-text-primary);
+  }
+
+  .svg-text-accent {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    fill: var(--color-accent-subtle-text);
+  }
+
+  .hud-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    padding: 10px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+  }
+
+  .hud-frame__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+  }
+
+  .hud-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-accent-display);
+    flex-shrink: 0;
+  }
+
+  .hud-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hud-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-inline-start: 2px solid var(--color-accent-display);
+    border-radius: var(--radius-badge);
+  }
+
+  .hud-cell__title {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .hud-cell__sub {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    color: var(--color-text-muted);
+  }
+
+  /* ML: Corpus & Linear SVM accuracy comparison */
+  .corpus-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .corpus-pill {
+    padding: 5px 8px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-badge);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    color: var(--color-text-muted);
+  }
+
+  .corpus-pill--strong {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+  }
+
+  .ml-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+  }
+
+  .ml-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .ml-bar-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ml-bar-name {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  .ml-bar-name--win {
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .ml-bar-metric {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-accent-text);
+  }
+
+  .ml-bar-baseline {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  .ml-track {
+    display: block;
+    width: 100%;
+    height: 7px;
+    background-color: var(--color-bg-raised);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .ml-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+  }
+
+  .ml-fill--svm {
+    width: 98.31%;
+    background-color: var(--color-accent-display);
+  }
+
+  .ml-fill--nb {
+    /* Illustrative baseline comparison bar width; no CV percentage published for Naive Bayes */
+    width: 66%;
+    background-color: var(--color-border-default);
+  }
+
+  /* CI/CD & Teams: Pipeline strip, Docker layers, MBUGM Command nodes */
+  .pipe-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .pipe-step {
+    padding: 5px 8px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-badge);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .pipe-step--end {
+    background-color: var(--color-accent-subtle);
+    border-color: var(--color-accent-subtle-border);
+    color: var(--color-accent-subtle-text);
+  }
+
+  .pipe-arrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-accent-display);
+    font-weight: 700;
+  }
+
+  .docker-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .docker-layer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-badge);
+  }
+
+  .docker-layer--runtime {
+    border-inline-start: 3px solid var(--color-accent-display);
+  }
+
+  .docker-layer__stage {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .docker-layer__detail {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+  }
+
+  .health-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    background-color: var(--color-bg-chalk);
+    color: var(--color-text-inverse);
+    border-radius: var(--radius-badge);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .health-pill__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-accent-display);
+    flex-shrink: 0;
+  }
+
+  .cmd-nodes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .cmd-node {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-badge);
+  }
+
+  .cmd-node--accent {
+    border-inline-start: 3px solid var(--color-accent-display);
+  }
+
+  .cmd-node__label {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .cmd-node__meta {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    color: var(--color-accent-text);
+    white-space: nowrap;
+  }
+
+  /* Option A float activation via index.astro scroll observer */
+  .collage--right .collage-panel--back:global([data-floating='true']) {
+    animation: float-tilt-right-back 4.6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .collage--right .collage-panel--front:global([data-floating='true']) {
+    animation: float-tilt-right-front 5s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  .floating-chip:global([data-floating='true']) {
+    animation: float-chip 4.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  }
+
+  :global(html[data-motion-paused='true']) .collage-panel:global([data-floating='true']),
+  :global(html[data-motion-paused='true']) .floating-chip:global([data-floating='true']) {
+    animation-play-state: paused !important;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .collage-panel:hover,
+    .floating-chip:hover {
+      translate: 0 -3px;
+    }
+
+    .collage .collage-panel:global([data-floating='true']):hover,
+    .floating-chip:global([data-floating='true']):hover {
+      animation-play-state: paused;
+    }
+
+    .collage .doc-trigger--has-peek:hover {
+      z-index: 6;
+    }
+
+    .doc-trigger--has-peek:hover .hover-peek-card {
+      opacity: 1;
+      transform: translate3d(calc(var(--peek-x) * var(--peek-dir)), var(--peek-y), 0)
+        scale(1) rotate(var(--peek-rot));
+      transition-duration: 210ms;
+    }
+
+    .doc-trigger--has-peek:hover .hover-peek-card:nth-child(1) {
+      transition-delay: 0ms;
+    }
+
+    .doc-trigger--has-peek:hover .hover-peek-card:nth-child(2) {
+      transition-delay: 40ms;
+    }
+
+    .doc-trigger--has-peek:hover .hover-peek-card:nth-child(3) {
+      transition-delay: 80ms;
+    }
+  }
+
+  .collage .collage-panel:global([data-floating='true']):focus-visible,
+  .floating-chip:global([data-floating='true']):focus-visible {
+    animation-play-state: paused;
+  }
+
+  @media (hover: none) {
+    .hover-peek-fan {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .collage-panel,
+    .floating-chip {
+      animation: none !important;
+    }
+
+    .hover-peek-card,
+    .doc-trigger--has-peek:hover .hover-peek-card {
+      transform: translate3d(calc(var(--peek-x) * var(--peek-dir)), var(--peek-y), 0)
+        scale(1) rotate(0deg);
+      transition: opacity 140ms ease;
+      transition-delay: 0ms !important;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hover-peek-fan {
+      display: none;
+    }
+    .collage {
+      min-height: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .collage-panel,
+    .floating-chip {
+      position: static;
+      width: 100%;
+      max-width: 100%;
+      transform: none !important;
+      animation: none !important;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .rbac-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .docker-layer,
+    .cmd-node {
+      flex-wrap: wrap;
+    }
+  }
+</style>
